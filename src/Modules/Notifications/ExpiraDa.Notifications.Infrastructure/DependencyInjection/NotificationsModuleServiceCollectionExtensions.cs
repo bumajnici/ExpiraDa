@@ -1,4 +1,7 @@
 using ExpiraDa.Notifications.Application;
+using ExpiraDa.Notifications.Application.Abstractions;
+using ExpiraDa.Notifications.Domain.Notifications;
+using ExpiraDa.Notifications.Infrastructure.Delivery;
 using ExpiraDa.Notifications.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +24,21 @@ public static class NotificationsModuleServiceCollectionExtensions
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
         services.AddDbContext<NotificationsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<INotificationSettingsRepository, NotificationSettingsRepository>();
+        services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
+        services.AddScoped<INotificationsUnitOfWork, NotificationsUnitOfWork>();
+        services.AddScoped<INotificationDeliveryService, LoggingNotificationDeliveryService>();
         services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(NotificationsApplicationMarker).Assembly));
         return services;
+    }
+
+    /// <summary>Applies pending Notifications module migrations.</summary>
+    /// <param name="services">The application service provider.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    public static async Task MigrateNotificationsDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+        await dbContext.Database.MigrateAsync(cancellationToken);
     }
 }

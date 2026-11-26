@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
+using System.Text.Json.Serialization;
 using ExpiraDa.Inventory.Infrastructure.DependencyInjection;
 using ExpiraDa.Notifications.Infrastructure.DependencyInjection;
 using ExpiraDa.Users.Infrastructure.DependencyInjection;
@@ -26,7 +27,8 @@ public class Program
         builder.Services.AddUsersModule(builder.Configuration);
         builder.Services.AddInventoryModule(builder.Configuration);
         builder.Services.AddNotificationsModule(builder.Configuration);
-        builder.Services.AddControllers();
+        builder.Services.AddControllers().AddJsonOptions(options =>
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddAuthorization();
@@ -78,6 +80,7 @@ public class Program
 
             IncludeXmlCommentsIfPresent(options, typeof(Program).Assembly.GetName().Name!);
             IncludeXmlCommentsIfPresent(options, "ExpiraDa.Users.Application");
+            IncludeXmlCommentsIfPresent(options, "ExpiraDa.Inventory.Application");
         });
 
         var app = builder.Build();
@@ -85,6 +88,8 @@ public class Program
         if (app.Environment.IsDevelopment())
         {
             await app.Services.MigrateUsersDatabaseAsync();
+            await app.Services.MigrateInventoryDatabaseAsync();
+            await app.Services.MigrateNotificationsDatabaseAsync();
         }
 
         // Configure the HTTP request pipeline.

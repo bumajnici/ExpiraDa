@@ -1,5 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using ExpiraDa.Shared.Kernel.Domain;
+using ExpiraDa.Inventory.Application.Exceptions;
+using ExpiraDa.Inventory.Domain.Containers;
+using ExpiraDa.Inventory.Domain.Items;
+using ExpiraDa.Notifications.Application.Exceptions;
+using ExpiraDa.Notifications.Domain.Notifications;
 using ExpiraDa.Users.Application.Exceptions;
 using ExpiraDa.Users.Domain.Users;
 using Microsoft.AspNetCore.Diagnostics;
@@ -25,10 +30,10 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         var (status, title, detail) = exception switch
         {
-            ValidationException or InvalidUserDataException => (StatusCodes.Status400BadRequest, "Invalid request", exception.Message),
+            ValidationException or InvalidUserDataException or InvalidInventoryDataException or InvalidInventoryRequestException or InvalidNotificationDataException => (StatusCodes.Status400BadRequest, "Invalid request", exception.Message),
             EmailAlreadyInUseException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
             InvalidCredentialsException or UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message),
-            UserNotFoundException => (StatusCodes.Status404NotFound, "Not found", exception.Message),
+            UserNotFoundException or InventoryResourceNotFoundException or NotificationResourceNotFoundException => (StatusCodes.Status404NotFound, "Not found", exception.Message),
             _ => (StatusCodes.Status500InternalServerError, "Server error", "An unexpected error occurred.")
         };
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ExpiraDa.Notifications.Domain.Notifications;
 
 namespace ExpiraDa.Notifications.Infrastructure.Persistence;
 
@@ -8,4 +9,17 @@ public sealed class NotificationsDbContext : DbContext
     /// <summary>Initializes the Notifications module database context.</summary>
     /// <param name="options">The configured context options.</param>
     public NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : base(options) { }
+
+    /// <summary>Gets user notification settings.</summary>
+    public DbSet<NotificationSettings> Settings => Set<NotificationSettings>();
+    /// <summary>Gets notification history entries.</summary>
+    public DbSet<NotificationLog> Logs => Set<NotificationLog>();
+
+    /// <summary>Applies Notifications entity configurations in its database schema.</summary>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("notifications");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(NotificationsDbContext).Assembly);
+        base.OnModelCreating(modelBuilder);
+    }
 }
