@@ -1,3 +1,13 @@
 <Solution>
-  <Project Path="ExpiraDa.WebApi/ExpiraDa.WebApi.csproj" />
+  <Project Path="src/ExpiraDa.Shared.Kernel/ExpiraDa.Shared.Kernel.csproj" />
+  <Project Path="src/Modules/Users/ExpiraDa.Users.Domain/ExpiraDa.Users.Domain.csproj" />
+  <Project Path="src/Modules/Users/ExpiraDa.Users.Application/ExpiraDa.Users.Application.csproj" />
+  <Project Path="src/Modules/Users/ExpiraDa.Users.Infrastructure/ExpiraDa.Users.Infrastructure.csproj" />
+  <Project Path="src/Modules/Inventory/ExpiraDa.Inventory.Domain/ExpiraDa.Inventory.Domain.csproj" />
+  <Project Path="src/Modules/Inventory/ExpiraDa.Inventory.Application/ExpiraDa.Inventory.Application.csproj" />
+  <Project Path="src/Modules/Inventory/ExpiraDa.Inventory.Infrastructure/ExpiraDa.Inventory.Infrastructure.csproj" />
+  <Project Path="src/Modules/Notifications/ExpiraDa.Notifications.Domain/ExpiraDa.Notifications.Domain.csproj" />
+  <Project Path="src/Modules/Notifications/ExpiraDa.Notifications.Application/ExpiraDa.Notifications.Application.csproj" />
+  <Project Path="src/Modules/Notifications/ExpiraDa.Notifications.Infrastructure/ExpiraDa.Notifications.Infrastructure.csproj" />
+  <Project Path="src/ExpiraDa.WebApi/ExpiraDa.WebApi.csproj" />
 </Solution>

@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: expirada
+      POSTGRES_USER: expirada
+      # Development-only password. Use a secret manager for shared or production environments.
+      POSTGRES_PASSWORD: expirada_dev_password
+    ports:
+      # Exposes PostgreSQL to tools running on the host machine.
+      - "5432:5432"
+    volumes:
+      # Keep database files across container recreation.
+      - postgres_data:/var/lib/postgresql/data
+
+  webapi:
+    build:
+      # Build from the repository root so the Dockerfile can access every project.
+      context: .
+      dockerfile: src/ExpiraDa.WebApi/Dockerfile
+    depends_on:
+      - postgres
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      # Inside Compose, connect by the database service name rather than localhost.
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=expirada;Username=expirada;Password=expirada_dev_password
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
