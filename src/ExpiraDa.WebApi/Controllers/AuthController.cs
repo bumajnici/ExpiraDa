@@ -4,6 +4,7 @@ using ExpiraDa.Users.Application.Users.Registration;
 using ExpiraDa.WebApi.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ExpiraDa.WebApi.Controllers;
 
@@ -23,6 +24,7 @@ public sealed class AuthController : ControllerBase
     /// <param name="cancellationToken">A token that cancels the request.</param>
     /// <returns>The new user's profile and access token.</returns>
     [HttpPost("register")]
+    [EnableRateLimiting("auth-register")]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -39,6 +41,7 @@ public sealed class AuthController : ControllerBase
     /// <param name="cancellationToken">A token that cancels the request.</param>
     /// <returns>The authenticated user's profile and access token.</returns>
     [HttpPost("login")]
+    [EnableRateLimiting("auth-login")]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

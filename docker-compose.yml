@@ -1,27 +1,28 @@
 services:
   postgres:
     image: postgres:17
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: expirada
-      POSTGRES_USER: expirada
-      # Development-only password. Use a secret manager for shared or production environments.
-      POSTGRES_PASSWORD: expirada_dev_password
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       # Exposes PostgreSQL to tools running on the host machine.
       # Port 5433 avoids conflicts with a PostgreSQL server installed on Windows.
-      - "5433:5432"
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       # Keep database files across container recreation.
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       # Let the API start migrations only after PostgreSQL accepts connections.
-      test: ["CMD-SHELL", "pg_isready -U expirada -d expirada"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 5s
 
   webapi:
+    restart: unless-stopped
     build:
       # Build from the repository root so the Dockerfile can access every project.
       context: .
@@ -30,12 +31,18 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://+:8080
-      # Inside Compose, connect by the database service name rather than localhost.
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=expirada;Username=expirada;Password=expirada_dev_password
+      # Container-to-container traffic uses postgres:5432; the host mapping is only for local tools.
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection in .env}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-ExpiraDa}
+      Jwt__Audience: ${JWT_AUDIENCE:-ExpiraDa.Client}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
+      Database__MigrateOnStartup: ${MIGRATE_ON_STARTUP:-false}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN_0:?Set CORS_ALLOWED_ORIGIN_0 in .env}
     ports:
-      - "8080:8080"
+      - "${WEBAPI_HTTP_PORT:-8080}:8080"
 
 volumes:
   postgres_data:

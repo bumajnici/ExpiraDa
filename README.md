@@ -1,0 +1,48 @@
+# ExpiraDa
+
+ExpiraDa is a .NET 10 modular monolith backed by PostgreSQL and Entity Framework Core. The Web API uses controllers and JWT bearer authentication.
+
+## Local Docker Compose
+
+1. Copy `.env.example` to `.env` in the repository root.
+2. Replace the sample PostgreSQL password and JWT signing key. Use a random JWT key of at least 32 bytes. Keep `.env` local; Git ignores it.
+3. Keep `ASPNETCORE_ENVIRONMENT=Development` for local Swagger and automatic development migrations.
+4. Start the stack from the repository root:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+   The API is exposed at `http://localhost:8080` and PostgreSQL at `localhost:5433`. Swagger UI is available at `http://localhost:8080/swagger` in Development. PostgreSQL data persists in the `postgres_data` volume.
+
+Compose loads `.env` for interpolation. Keep `ConnectionStrings__DefaultConnection` in sync with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`; inside Docker it must use `Host=postgres;Port=5432`. The API started directly from Rider does not load `.env`; it uses `appsettings.Development.json` or environment variables/User Secrets. The committed Development settings are local-only defaults and must never be reused as production credentials.
+
+## Configuration
+
+ASP.NET Core environment variables use double underscores for nested settings:
+
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | PostgreSQL initialization values |
+| `ConnectionStrings__DefaultConnection` | Npgsql connection string used by all module contexts |
+| `Jwt__SecretKey` | HS256 signing key; at least 32 bytes, required at runtime |
+| `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpirationMinutes` | JWT validation and token lifetime settings |
+| `Cors__AllowedOrigins__0` | First permitted frontend origin; add `__1`, `__2`, etc. for more |
+| `Database__MigrateOnStartup` | Optional migration switch outside Development; defaults to false |
+| `ASPNETCORE_ENVIRONMENT` | Selects Development or Production configuration |
+
+`appsettings.json` contains non-secret defaults only. Production secrets must be injected by the deployment environment or a secret manager, never committed to the repository. `appsettings.Production.json` leaves CORS origins empty (which denies browser origins) and disables startup migrations. Configure explicit HTTPS frontend origins for production; wildcard origins are rejected outside Development. CORS does not replace authentication or authorization.
+
+## Migrations
+
+All module migrations are applied automatically when the API runs in Development. In Production, the default is to apply migrations as a deployment step and keep `Database__MigrateOnStartup=false`. To deliberately migrate at startup, set `Database__MigrateOnStartup=true` (or `MIGRATE_ON_STARTUP=true` in Compose) for a controlled deployment. Startup migration requires a database account with schema modification rights.
+
+## API protections
+
+- JWT bearer authentication protects user-owned endpoints.
+- CORS allows only configured origins and does not allow credentialed wildcard access.
+- Authentication endpoints have per-client-IP fixed-window limits: 10 login requests and 5 registration requests per minute. Rejected requests return HTTP 429 with `Retry-After`.
+- Production uses the global ProblemDetails handler, which returns a generic message for unexpected server errors rather than stack traces. Detailed exception information remains in server logs.
+- Swagger is enabled only in Development. Terminate TLS at the production reverse proxy and provide the API with the correct public HTTPS origin and host configuration.
+
+Rate limiting uses the connection's remote IP. When hosted behind a reverse proxy, configure trusted forwarded headers at the hosting boundary so clients are partitioned by their real address rather than the proxy address.

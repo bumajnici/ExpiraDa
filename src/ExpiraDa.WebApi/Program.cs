@@ -1,13 +1,16 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using ExpiraDa.Inventory.Infrastructure.DependencyInjection;
 using ExpiraDa.Notifications.Infrastructure.DependencyInjection;
 using ExpiraDa.Users.Infrastructure.DependencyInjection;
 using ExpiraDa.WebApi.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ExpiraDa.WebApi;
 
@@ -29,6 +32,56 @@ public class Program
         builder.Services.AddNotificationsModule(builder.Configuration);
         builder.Services.AddControllers().AddJsonOptions(options =>
             options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        if (!builder.Environment.IsDevelopment() && allowedOrigins.Any(origin => origin.Contains('*', StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException("Wildcard CORS origins are not allowed outside Development.");
+        }
+        if (allowedOrigins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)))
+        {
+            throw new InvalidOperationException("Every Cors:AllowedOrigins entry must be an absolute HTTP or HTTPS origin.");
+        }
+        builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
+        {
+            if (allowedOrigins.Length > 0)
+            {
+                policy.WithOrigins(allowedOrigins.Select(origin => origin.TrimEnd('/')).ToArray());
+            }
+            policy.AllowAnyHeader().AllowAnyMethod();
+        }));
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                context.HttpContext.Response.ContentType = "application/problem+json";
+                context.HttpContext.Response.Headers.RetryAfter = "60";
+                await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+                {
+                    Status = StatusCodes.Status429TooManyRequests,
+                    Title = "Too many requests",
+                    Detail = "Please wait before trying this authentication endpoint again."
+                }, cancellationToken);
+            };
+            options.AddPolicy("auth-login", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
+            options.AddPolicy("auth-register", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
+        });
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddAuthorization();
@@ -85,7 +138,7 @@ public class Program
 
         var app = builder.Build();
 
-        if (app.Environment.IsDevelopment())
+        if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
         {
             await app.Services.MigrateUsersDatabaseAsync();
             await app.Services.MigrateInventoryDatabaseAsync();
@@ -94,6 +147,10 @@ public class Program
 
         // Configure the HTTP request pipeline.
         app.UseExceptionHandler();
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHsts();
+        }
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
@@ -101,6 +158,10 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+
+        app.UseRouting();
+        app.UseCors("Frontend");
+        app.UseRateLimiter();
 
         app.UseAuthentication();
         app.UseAuthorization();

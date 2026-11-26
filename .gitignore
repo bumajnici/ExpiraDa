@@ -11,6 +11,11 @@
 *.sln.docstates
 *.env
 
+# Local environment values contain development-only credentials.
+.env
+.env.*
+!.env.example
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
