@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using ExpiraDa.Users.Domain.Users;
+using ExpiraDa.Users.Infrastructure.Persistence.Configurations;
 
 namespace ExpiraDa.Users.Infrastructure.Persistence;
 
@@ -8,4 +10,15 @@ public sealed class UsersDbContext : DbContext
     /// <summary>Initializes the Users module database context.</summary>
     /// <param name="options">The configured context options.</param>
     public UsersDbContext(DbContextOptions<UsersDbContext> options) : base(options) { }
+
+    /// <summary>Gets the user accounts stored by this module.</summary>
+    public DbSet<User> Users => Set<User>();
+
+    /// <inheritdoc />
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("users");
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
+        base.OnModelCreating(modelBuilder);
+    }
 }

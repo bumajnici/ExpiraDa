@@ -1,5 +1,8 @@
 using ExpiraDa.Users.Application;
+using ExpiraDa.Users.Application.Abstractions;
+using ExpiraDa.Users.Domain.Users;
 using ExpiraDa.Users.Infrastructure.Persistence;
+using ExpiraDa.Users.Infrastructure.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +24,21 @@ public static class UsersModuleServiceCollectionExtensions
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
         services.AddDbContext<UsersDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUsersUnitOfWork, UsersUnitOfWork>();
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(UsersApplicationMarker).Assembly));
         return services;
+    }
+
+    /// <summary>Applies pending Users module migrations inside a scoped context.</summary>
+    /// <param name="services">The application service provider.</param>
+    /// <param name="cancellationToken">A token that cancels the operation.</param>
+    public static async Task MigrateUsersDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
+        await dbContext.Database.MigrateAsync(cancellationToken);
     }
 }

@@ -8,10 +8,18 @@ services:
       POSTGRES_PASSWORD: expirada_dev_password
     ports:
       # Exposes PostgreSQL to tools running on the host machine.
-      - "5432:5432"
+      # Port 5433 avoids conflicts with a PostgreSQL server installed on Windows.
+      - "5433:5432"
     volumes:
       # Keep database files across container recreation.
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Let the API start migrations only after PostgreSQL accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U expirada -d expirada"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
   webapi:
     build:
@@ -19,7 +27,8 @@ services:
       context: .
       dockerfile: src/ExpiraDa.WebApi/Dockerfile
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
