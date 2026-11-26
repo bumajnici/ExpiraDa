@@ -11,7 +11,11 @@ public class Program
     /// <param name="args">Command-line arguments passed to the host.</param>
     public static void Main(string[] args)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = args,
+            ContentRootPath = AppContext.BaseDirectory
+        });
 
         builder.Services.AddUsersModule(builder.Configuration);
         builder.Services.AddInventoryModule(builder.Configuration);
