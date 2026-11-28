@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, apiRequest } from '../api/client'
 import type { ContainerDetail, ContainerSummary, ItemDto } from '../types/api'
 
-type ContainerSort = 'Alphabetical' | 'CriticalFirst' | 'ExpirationDate'
 type ItemSort = 'CriticalFirst' | 'ExpirationDate' | 'Name'
-type ContainerForm = { name: string; defaultSortOrder: ItemSort }
+type ContainerForm = { name: string }
 type ItemForm = { name: string; category: string; expirationDate: string; openedAt: string; periodAfterOpeningDays: string }
 
 const itemSortOptions: { value: ItemSort; label: string }[] = [
@@ -20,10 +19,9 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
   const [targetContainerId, setTargetContainerId] = useState('')
   const [detail, setDetail] = useState<ContainerDetail | null>(null)
   const [notFound, setNotFound] = useState(false)
-  const [containerSort, setContainerSort] = useState<ContainerSort>('CriticalFirst')
   const [itemSort, setItemSort] = useState<ItemSort>('CriticalFirst')
   const [search, setSearch] = useState('')
-  const [containerForm, setContainerForm] = useState<ContainerForm>({ name: '', defaultSortOrder: 'CriticalFirst' })
+  const [containerForm, setContainerForm] = useState<ContainerForm>({ name: '' })
   const [itemForm, setItemForm] = useState<ItemForm>(emptyItem)
   const [modal, setModal] = useState<'create-container' | 'edit-container' | 'delete-container' | 'add-item' | 'edit-item' | 'delete-item' | null>(null)
   const [targetItem, setTargetItem] = useState<ItemDto | null>(null)
@@ -31,9 +29,9 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
   const [busy, setBusy] = useState(false)
 
   const loadContainers = useCallback(async () => {
-    const result = await apiRequest<ContainerSummary[]>(`/api/containers?sortOrder=${containerSort}`)
+    const result = await apiRequest<ContainerSummary[]>('/api/containers?sortOrder=Alphabetical')
     setContainers(result)
-  }, [containerSort])
+  }, [])
 
   const loadDetail = useCallback(async () => {
     if (!listId) { setDetail(null); setNotFound(false); return }
@@ -58,12 +56,12 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
 
   function openCreateContainer() {
     setTargetContainerId('')
-    setContainerForm({ name: '', defaultSortOrder: 'CriticalFirst' })
+    setContainerForm({ name: '' })
     setModal('create-container')
   }
 
   function openEditContainer(container: ContainerSummary) {
-    setContainerForm({ name: container.name, defaultSortOrder: container.defaultSortOrder })
+    setContainerForm({ name: container.name })
     setTargetContainerId(container.id)
     setModal('edit-container')
   }
@@ -73,11 +71,11 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
     setBusy(true); setError('')
     try {
       if (modal === 'create-container') {
-        const created = await apiRequest<ContainerSummary>('/api/containers', { method: 'POST', body: JSON.stringify(containerForm) })
+        const created = await apiRequest<ContainerSummary>('/api/containers', { method: 'POST', body: JSON.stringify({ ...containerForm, defaultSortOrder: 'CriticalFirst' }) })
         await loadContainers()
         onNavigateToList(created.id)
       } else {
-        await apiRequest<ContainerSummary>(`/api/containers/${targetContainerId}`, { method: 'PUT', body: JSON.stringify(containerForm) })
+        await apiRequest<ContainerSummary>(`/api/containers/${targetContainerId}`, { method: 'PUT', body: JSON.stringify({ ...containerForm, defaultSortOrder: null }) })
         await loadContainers()
         await loadDetail()
       }
@@ -142,7 +140,7 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
     {error && <div className="alert alert-error" role="alert">{error}<button className="alert-dismiss" onClick={() => setError('')} aria-label="Закрити">×</button></div>}
     {!listId ? <>
       <section className="page-heading"><div><span className="eyebrow">Ваші запаси</span><h1>Мої списки</h1><p className="muted">Усе необхідне — під контролем і вчасно.</p></div><div className="heading-stat"><strong>{containers.reduce((total, container) => total + container.totalItemsCount, 0)}</strong><span>товарів загалом</span></div></section>
-      <div className="inventory-toolbar"><span className="inventory-count">{containers.length} {containers.length === 1 ? 'список' : 'списки'}</span><label className="sort-control sort-inline"><span className="sr-only">Сортувати списки</span><select aria-label="Сортувати списки" value={containerSort} onChange={event => setContainerSort(event.target.value as ContainerSort)}><option value="CriticalFirst">Критичні спочатку</option><option value="Alphabetical">За назвою</option><option value="ExpirationDate">За терміном</option></select></label></div>
+      <div className="inventory-toolbar"><span className="inventory-count">{containers.length} {containers.length === 1 ? 'список' : 'списки'}</span></div>
       <section className="container-grid" aria-label="Списки товарів">
         {containers.map(container => <article className="container-card" key={container.id}>
           <button className="container-card-open" onClick={() => { setSearch(''); onNavigateToList(container.id) }} aria-label={`Відкрити список ${container.name}`}>
@@ -150,7 +148,7 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
             <span className="container-card-statuses"><span className="status-count fresh"><i />{container.freshCount}</span><span className="status-count soon"><i />{container.expiringSoonCount}</span><span className="status-count expired"><i />{container.expiredCount}</span></span>
             <span className={`container-card-worst status-${container.worstStatus.toLowerCase()}`}>{statusLabels[container.worstStatus]}</span>
           </button>
-          <div className="container-card-actions"><button onClick={() => openEditContainer(container)} aria-label={`Редагувати список ${container.name}`} title="Редагувати список">✎</button><button onClick={() => { setTargetContainerId(container.id); setModal('delete-container') }} aria-label={`Видалити список ${container.name}`} title="Видалити список">⌫</button></div>
+          <CardActionMenu label={`списку ${container.name}`} onEdit={() => openEditContainer(container)} onDelete={() => { setTargetContainerId(container.id); setModal('delete-container') }} />
         </article>)}
         <button className="container-add-card" onClick={openCreateContainer}><span>＋</span><strong>Новий список</strong></button>
         {containers.length === 0 && <div className="inventory-empty"><span className="empty-icon">▤</span><strong>Почніть зі свого першого списку</strong><small>Створіть список для аптечки, догляду або продуктів.</small></div>}
@@ -171,7 +169,7 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
     </>}
 
     {modal === 'create-container' || modal === 'edit-container' ? <Modal title={modal === 'create-container' ? 'Створити список' : 'Налаштувати список'} onClose={() => setModal(null)}>
-      <form className="modal-form" onSubmit={saveContainer}><label>Назва списку<input autoFocus value={containerForm.name} onChange={event => setContainerForm({ ...containerForm, name: event.target.value })} maxLength={120} placeholder="Наприклад, Домашня аптечка" required /></label><label>Сортування товарів за замовчуванням<select value={containerForm.defaultSortOrder} onChange={event => setContainerForm({ ...containerForm, defaultSortOrder: event.target.value as ItemSort })}>{itemSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-primary" disabled={busy}>{busy ? 'Зберігаємо…' : 'Зберегти'}</button></div></form>
+      <form className="modal-form" onSubmit={saveContainer}><label>Назва списку<input autoFocus value={containerForm.name} onChange={event => setContainerForm({ name: event.target.value })} maxLength={120} placeholder="Наприклад, Домашня аптечка" required /></label><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-primary" disabled={busy}>{busy ? 'Зберігаємо…' : 'Зберегти'}</button></div></form>
     </Modal> : null}
     {modal === 'delete-container' ? <Modal title="Видалити список?" onClose={() => setModal(null)}><p className="modal-message">Список «{containers.find(container => container.id === targetContainerId)?.name}» і всі його товари буде видалено.</p><div className="modal-actions"><button className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-danger" disabled={busy} onClick={deleteContainer}>{busy ? 'Видаляємо…' : 'Видалити список'}</button></div></Modal> : null}
     {modal === 'add-item' || modal === 'edit-item' ? <Modal title={modal === 'add-item' ? 'Додати товар' : 'Редагувати товар'} onClose={() => setModal(null)}><form className="modal-form" onSubmit={saveItem}><label>Назва товару<input autoFocus value={itemForm.name} onChange={event => setItemForm({ ...itemForm, name: event.target.value })} maxLength={200} required /></label><label>Категорія<input placeholder="Догляд, перев’язувальні…" value={itemForm.category} onChange={event => setItemForm({ ...itemForm, category: event.target.value })} maxLength={100} required /></label><div className="modal-form-grid"><label>Термін придатності<input type="date" value={itemForm.expirationDate} onChange={event => setItemForm({ ...itemForm, expirationDate: event.target.value })} /></label><label>Дата відкриття<input type="date" value={itemForm.openedAt} onChange={event => setItemForm({ ...itemForm, openedAt: event.target.value })} /></label></div><label>PAO після відкриття, днів<input type="number" min="1" placeholder="Наприклад, 30" value={itemForm.periodAfterOpeningDays} onChange={event => setItemForm({ ...itemForm, periodAfterOpeningDays: event.target.value })} /></label><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-primary" disabled={busy}>{busy ? 'Зберігаємо…' : modal === 'add-item' ? 'Додати товар' : 'Зберегти зміни'}</button></div></form></Modal> : null}
@@ -180,7 +178,33 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
 }
 
 function ItemRow({ item, onEdit, onDelete }: { item: ItemDto; onEdit: () => void; onDelete: () => void }) {
-  return <article className="item-row"><span className={`item-indicator status-${item.status.toLowerCase()}`} /><div className="item-main"><strong>{item.name}</strong><span>{item.category}</span></div><div className="item-expiry"><small>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining <= 0 ? 'Термін завершився' : 'Завершення' : 'Термін не задано'}</small><strong>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining < 0 ? `${Math.abs(item.daysRemaining)} дн. тому` : item.daysRemaining === 0 ? 'Сьогодні' : new Date(`${item.effectiveExpirationDate}T00:00:00`).toLocaleDateString('uk-UA') : '—'}</strong>{item.daysRemaining !== null && item.daysRemaining > 0 && <small>Залишилось {item.daysRemaining} дн.</small>}</div><span className={`status-pill status-${item.status.toLowerCase()}`}>{statusLabels[item.status]}</span>{item.periodAfterOpeningDays && <span className="pao-tag">PAO {item.periodAfterOpeningDays} дн.</span>}<div className="item-row-actions"><button onClick={onEdit} aria-label={`Редагувати ${item.name}`} title="Редагувати">✎</button><button onClick={onDelete} aria-label={`Видалити ${item.name}`} title="Видалити">⌫</button></div></article>
+  return <article className="item-row"><CardActionMenu label={`товару ${item.name}`} onEdit={onEdit} onDelete={onDelete} /><span className={`item-indicator status-${item.status.toLowerCase()}`} /><div className="item-main"><strong>{item.name}</strong><span>{item.category}</span></div><div className="item-expiry"><small>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining <= 0 ? 'Термін завершився' : 'Завершення' : 'Термін не задано'}</small><strong>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining < 0 ? `${Math.abs(item.daysRemaining)} дн. тому` : item.daysRemaining === 0 ? 'Сьогодні' : new Date(`${item.effectiveExpirationDate}T00:00:00`).toLocaleDateString('uk-UA') : '—'}</strong>{item.daysRemaining !== null && item.daysRemaining > 0 && <small>Залишилось {item.daysRemaining} дн.</small>}</div><span className={`status-pill status-${item.status.toLowerCase()}`}>{statusLabels[item.status]}</span>{item.periodAfterOpeningDays && <span className="pao-tag">PAO {item.periodAfterOpeningDays} дн.</span>}</article>
+}
+
+function CardActionMenu({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
+  const menuRef = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    function closeOutside(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) menuRef.current?.removeAttribute('open')
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') menuRef.current?.removeAttribute('open')
+    }
+    document.addEventListener('mousedown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+  function run(action: () => void) {
+    menuRef.current?.removeAttribute('open')
+    action()
+  }
+  return <details className="card-action-menu" ref={menuRef}>
+    <summary aria-label={`Дії для ${label}`} title="Дії">⋮</summary>
+    <div className="card-action-popup" role="menu"><button role="menuitem" onClick={() => run(onEdit)}>Редагувати</button><button role="menuitem" className="delete-action" onClick={() => run(onDelete)}>Видалити</button></div>
+  </details>
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {

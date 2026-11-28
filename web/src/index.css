@@ -266,7 +266,6 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* List dashboard, detail view, dialogs and account menu. */
-.header-caption { margin-left: 8px; color: #7a8d9b; font-size: 13px; }
 .account-nav { position: relative; }
 .account-button { min-height: 46px; padding: 5px 10px 5px 6px; border: 1px solid transparent; }
 .account-button.active { border-color: #e2edf4; background: #f3f9fd; }
@@ -296,10 +295,6 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
 .status-count.soon i { background: #d09a3c; }.status-count.expired i { background: #d36464; }
 .container-card-worst { margin-top: 12px; padding: 5px 8px; border-radius: 7px; color: #3c8258; background: #edf7ef; font-size: 10px; font-weight: 700; }
 .container-card-worst.status-expiringsoon { color: #a67324; background: #fff6e6; }.container-card-worst.status-expired { color: #ad4a4a; background: #fff0ef; }
-.container-card-actions { display: flex; justify-content: flex-end; gap: 4px; padding: 0 10px 9px; }
-.container-card-actions button, .item-row-actions button { display: grid; place-items: center; width: 32px; height: 30px; border: 0; border-radius: 8px; color: #7c8d99; background: transparent; }
-.container-card-actions button:hover, .item-row-actions button:hover { color: #287fb5; background: #edf6fc; }
-.container-card-actions button:last-child:hover, .item-row-actions button:last-child:hover { color: #b64b4b; background: #fff0ef; }
 .container-add-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 1.5px dashed #a8cbe0; color: #5283a2; background: rgba(255,255,255,.54); box-shadow: none; }
 .container-add-card:hover { border-color: #3498db; color: #267fb6; background: #f7fcff; }
 .container-add-card > span, .item-add-card > span { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; color: #fff; background: #3498db; font-size: 39px; font-weight: 300; line-height: 1; box-shadow: 0 7px 17px rgba(52, 152, 219, .2); }
@@ -317,7 +312,6 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
 .detail-toolbar .search-field { flex: 1; width: auto; }
 .detail-toolbar .sort-control { min-width: 210px; }
 .detail-item-count { margin: 0 0 12px auto; white-space: nowrap; }
-.item-row-actions { display: flex; gap: 2px; margin-left: 5px; }
 .item-add-card { display: flex; align-items: center; justify-content: center; width: 100%; gap: 12px; min-height: 65px; margin: 15px 0 0; border: 1px dashed #b5d3e5; border-radius: 12px; color: #4380a5; background: #f9fcfe; }
 .item-add-card:hover { border-color: #3498db; background: #f1f9fe; }
 .item-add-card > span { width: 35px; height: 35px; font-size: 26px; }.item-add-card strong { font-size: 12px; }
@@ -349,16 +343,15 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
   .detail-item-count { align-self: end; margin-bottom: 11px; }
 }
 @media (max-width: 540px) {
-  .header-caption { display: none; }
   .account-menu { right: -3px; width: min(310px, calc(100vw - 24px)); }
   .container-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
   .container-card-open { padding: 12px 8px 7px; }
   .container-card-icon { width: 43px; height: 43px; margin-bottom: 9px; border-radius: 14px; font-size: 22px; }
   .container-card h2 { font-size: 13px; }.container-card-total { font-size: 10px; }
   .container-card-statuses { gap: 4px; margin-top: 9px; }.status-count { gap: 4px; min-width: 28px; padding: 4px 5px; font-size: 9px; }
-  .container-card-worst { margin-top: 7px; font-size: 9px; }.container-card-actions { padding-bottom: 5px; }
+  .container-card-worst { margin-top: 7px; font-size: 9px; }
   .detail-page-title h1 { font-size: 22px; }.detail-page-actions { gap: 4px; }.detail-page-actions .button { min-height: 36px; padding: 0 8px; font-size: 10px; }
-  .inventory-detail-panel { padding: 14px; }.item-row { gap: 8px; }.item-row-actions { width: 100%; justify-content: flex-end; }
+  .inventory-detail-panel { padding: 14px; }.item-row { gap: 8px; }
   .modal-card { padding: 18px; }.modal-form-grid { grid-template-columns: 1fr; }
 }
 
@@ -372,14 +365,13 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
 .inventory-detail-panel .item-row { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 0; aspect-ratio: 1 / 1; overflow: hidden; padding: 22px 17px 55px; border: 1px solid #e4ebf0; border-radius: 15px; background: #fff; box-shadow: 0 6px 19px rgba(39, 69, 88, .045); }
 .inventory-detail-panel .item-indicator { position: absolute; top: 0; right: 0; left: 0; width: auto; height: 5px; border-radius: 0; background: #58a879; }
 .inventory-detail-panel .item-indicator.status-expiringsoon { background: #d09a3c; }.inventory-detail-panel .item-indicator.status-expired { background: #d36464; }
-.inventory-detail-panel .item-main { flex: 0 0 auto; gap: 6px; padding-top: 5px; }
+.inventory-detail-panel .item-main { flex: 0 0 auto; gap: 6px; padding-top: 32px; }
 .inventory-detail-panel .item-main strong { display: -webkit-box; white-space: normal; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .inventory-detail-panel .item-main span { color: #7d8e9c; }
 .inventory-detail-panel .item-expiry { min-width: 0; gap: 4px; margin-top: auto; padding-top: 9px; border-top: 1px solid #edf1f4; }
 .inventory-detail-panel .item-expiry strong { color: #344e60; font-size: 13px; }
 .inventory-detail-panel .item-row .status-pill { align-self: flex-start; width: fit-content; margin: 0; }
 .inventory-detail-panel .item-row .pao-tag { align-self: flex-start; width: fit-content; }
-.inventory-detail-panel .item-row-actions { position: absolute; right: 10px; bottom: 10px; display: flex; width: auto; margin: 0; }
 .inventory-detail-panel .item-add-card { display: flex; flex-direction: column; aspect-ratio: 1 / 1; min-height: 0; margin: 0; gap: 12px; border: 1.5px dashed #a8cbe0; border-radius: 15px; background: rgba(255,255,255,.55); }
 .inventory-detail-panel .item-add-card > span { width: 62px; height: 62px; font-size: 39px; }
 .inventory-detail-panel .item-add-card strong { font-size: 13px; }
@@ -392,3 +384,13 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
   .inventory-detail-panel .items-list { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
   .inventory-detail-panel .item-row { padding: 20px 12px 51px; }
 }
+
+.card-action-menu { position: absolute; top: 9px; right: 9px; z-index: 8; }
+.card-action-menu > summary { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 7px; color: #607584; background: transparent; box-shadow: none; cursor: pointer; font-size: 22px; line-height: 1; list-style: none; }
+.card-action-menu > summary::-webkit-details-marker { display: none; }
+.card-action-menu > summary:hover, .card-action-menu[open] > summary { color: #345a73; background: rgba(230, 239, 245, .8); }
+.card-action-popup { position: absolute; top: calc(100% + 5px); right: 0; display: grid; width: 150px; padding: 5px; border: 1px solid #e4ebf0; border-radius: 11px; background: #fff; box-shadow: 0 10px 28px rgba(33, 57, 73, .16); }
+.card-action-popup button { padding: 10px 11px; border: 0; border-radius: 7px; color: #405969; background: transparent; text-align: left; font-size: 12px; }
+.card-action-popup button:hover { background: #f2f7fa; }
+.card-action-popup button.delete-action { color: #ad4a4a; }
+.card-action-popup button.delete-action:hover { background: #fff0ef; }

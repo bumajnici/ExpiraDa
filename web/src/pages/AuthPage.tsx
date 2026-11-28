@@ -40,7 +40,6 @@ export function AuthPage() {
           <span className="brand-mark">e</span><span>ExpiraDa</span>
         </a>
         <div className="story-copy">
-          <span className="eyebrow eyebrow-light">Дбайте про те, що важливо</span>
           <h1>Менше прострочених.<br />Більше спокою.</h1>
           <p>Зберігайте товари в одному місці й вчасно помічайте терміни придатності.</p>
         </div>

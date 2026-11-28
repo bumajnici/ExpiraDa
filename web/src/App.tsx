@@ -52,7 +52,6 @@ function Application() {
   return <div className="app-shell">
     <header className="topbar">
       <a className="brand" href="/" onClick={event => { event.preventDefault(); setSection('inventory'); navigate('/') }}><span className="brand-mark">e</span><span>ExpiraDa</span></a>
-      <div className="header-caption">Ваші запаси — під контролем</div>
       <div className="account-nav" ref={accountMenuRef}>
         <button className={`account-button ${accountMenuOpen ? 'active' : ''}`} onClick={() => setAccountMenuOpen(open => !open)} aria-expanded={accountMenuOpen} aria-haspopup="menu">
           <span className="account-avatar">{profile.displayName.charAt(0).toUpperCase()}</span><span className="account-name">{profile.displayName}</span><span className="account-caret">⌄</span>
