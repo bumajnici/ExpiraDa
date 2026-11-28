@@ -14,6 +14,7 @@ export default function App() {
 function Application() {
   const { profile, loading, logout } = useAuth()
   const [section, setSection] = useState<Section>('inventory')
+  const [pathname, setPathname] = useState(window.location.pathname)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const accountMenuRef = useRef<HTMLDivElement>(null)
 
@@ -32,12 +33,25 @@ function Application() {
     }
   }, [])
 
+  useEffect(() => {
+    const syncPath = () => setPathname(window.location.pathname)
+    window.addEventListener('popstate', syncPath)
+    return () => window.removeEventListener('popstate', syncPath)
+  }, [])
+
+  function navigate(path: string) {
+    if (window.location.pathname !== path) window.history.pushState({}, '', path)
+    setPathname(path)
+  }
+
+  const listId = pathname.match(/^\/lists\/([^/]+)\/?$/)?.[1] ?? null
+
   if (loading) return <div className="loading-screen"><span className="brand-mark">e</span><span>Завантажуємо ваш простір…</span></div>
   if (!profile) return <AuthPage />
 
   return <div className="app-shell">
     <header className="topbar">
-      <a className="brand" href="#home" onClick={event => { event.preventDefault(); setSection('inventory') }}><span className="brand-mark">e</span><span>ExpiraDa</span></a>
+      <a className="brand" href="/" onClick={event => { event.preventDefault(); setSection('inventory'); navigate('/') }}><span className="brand-mark">e</span><span>ExpiraDa</span></a>
       <div className="header-caption">Ваші запаси — під контролем</div>
       <div className="account-nav" ref={accountMenuRef}>
         <button className={`account-button ${accountMenuOpen ? 'active' : ''}`} onClick={() => setAccountMenuOpen(open => !open)} aria-expanded={accountMenuOpen} aria-haspopup="menu">
@@ -45,14 +59,14 @@ function Application() {
         </button>
         {accountMenuOpen && <div className="account-menu" role="menu">
           <div className="account-menu-identity"><span className="account-avatar account-avatar-large">{profile.displayName.charAt(0).toUpperCase()}</span><strong>{profile.displayName}</strong><span>{profile.email}</span></div>
-          <button role="menuitem" onClick={() => { setSection('profile'); setAccountMenuOpen(false) }}>Мій профіль</button>
-          <button role="menuitem" onClick={() => { setSection('notifications'); setAccountMenuOpen(false) }}>Налаштування сповіщень</button>
+          <button role="menuitem" onClick={() => { setSection('profile'); navigate('/'); setAccountMenuOpen(false) }}>Мій профіль</button>
+          <button role="menuitem" onClick={() => { setSection('notifications'); navigate('/'); setAccountMenuOpen(false) }}>Налаштування сповіщень</button>
           <button className="account-menu-logout" role="menuitem" onClick={logout}>Вийти з акаунта</button>
         </div>}
       </div>
     </header>
     <main className="main-content">
-      {section === 'inventory' && <InventoryPage />}
+      {section === 'inventory' && <InventoryPage listId={listId} onNavigateToList={id => navigate(id ? `/lists/${encodeURIComponent(id)}` : '/')} />}
       {section === 'notifications' && <NotificationsPage />}
       {section === 'profile' && <ProfilePage />}
     </main>
