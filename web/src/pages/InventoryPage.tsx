@@ -10,22 +10,24 @@ export function InventoryPage() {
   const [detail, setDetail] = useState<ContainerDetail | null>(null)
   const [name, setName] = useState('')
   const [search, setSearch] = useState('')
+  const [containerSort, setContainerSort] = useState<'Alphabetical' | 'CriticalFirst' | 'ExpirationDate'>('CriticalFirst')
+  const [itemSort, setItemSort] = useState<'CriticalFirst' | 'ExpirationDate' | 'Name'>('CriticalFirst')
   const [itemForm, setItemForm] = useState({ name: '', category: '', expirationDate: '', openedAt: '', periodAfterOpeningDays: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const loadContainers = useCallback(async () => {
-    const result = await apiRequest<ContainerSummary[]>('/api/containers?sortOrder=CriticalFirst')
+    const result = await apiRequest<ContainerSummary[]>(`/api/containers?sortOrder=${containerSort}`)
     setContainers(result)
     setSelectedId(current => current && result.some(container => container.id === current) ? current : result[0]?.id ?? '')
-  }, [])
+  }, [containerSort])
 
   const loadDetail = useCallback(async () => {
     if (!selectedId) { setDetail(null); return }
-    const query = new URLSearchParams({ sortBy: 'CriticalFirst' })
+    const query = new URLSearchParams({ sortBy: itemSort })
     if (search.trim()) query.set('search', search.trim())
     setDetail(await apiRequest<ContainerDetail>(`/api/containers/${selectedId}?${query}`))
-  }, [selectedId, search])
+  }, [selectedId, search, itemSort])
 
   useEffect(() => {
     loadContainers().catch(showError)
@@ -79,6 +81,7 @@ export function InventoryPage() {
       <section className="inventory-layout">
         <aside className="panel container-panel">
           <div className="panel-heading"><div><span className="eyebrow">Колекції</span><h2>Списки</h2></div><span className="count-badge">{containers.length}</span></div>
+          <label className="sort-control">Сортувати списки<select value={containerSort} onChange={event => setContainerSort(event.target.value as typeof containerSort)}><option value="CriticalFirst">Критичні спочатку</option><option value="Alphabetical">За назвою</option><option value="ExpirationDate">За терміном</option></select></label>
           <div className="container-list">
             {containers.map(container => <button key={container.id} className={`container-row ${selectedId === container.id ? 'selected' : ''}`} onClick={() => setSelectedId(container.id)}>
               <span className="container-icon">▤</span><span className="container-row-copy"><strong>{container.name}</strong><small>{container.totalItemsCount} товарів</small></span><span className="row-chevron">›</span>
@@ -90,7 +93,7 @@ export function InventoryPage() {
 
         <section className="panel detail-panel">
           {detail ? <>
-            <div className="detail-heading"><div><span className="eyebrow">Список товарів</span><h2>{detail.name}</h2></div><label className="search-field"><span aria-hidden="true">⌕</span><input aria-label="Пошук товарів" placeholder="Назва або категорія" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
+            <div className="detail-heading"><div><span className="eyebrow">Список товарів</span><h2>{detail.name}</h2></div><div className="detail-tools"><label className="search-field"><span aria-hidden="true">⌕</span><input aria-label="Пошук товарів" placeholder="Назва або категорія" value={search} onChange={event => setSearch(event.target.value)} /></label><label className="sort-control sort-inline"><span className="sr-only">Сортувати товари</span><select aria-label="Сортувати товари" value={itemSort} onChange={event => setItemSort(event.target.value as typeof itemSort)}><option value="CriticalFirst">Критичні спочатку</option><option value="ExpirationDate">За терміном</option><option value="Name">За назвою</option></select></label></div></div>
             {(() => { const summary = containers.find(container => container.id === selectedId); return summary ? <div className="status-summary"><span><i className="dot dot-fresh" />{summary.freshCount} придатні</span><span><i className="dot dot-soon" />{summary.expiringSoonCount} незабаром</span><span><i className="dot dot-expired" />{summary.expiredCount} протерміновані</span></div> : null })()}
             <div className="items-list">
               {detail.items.map(item => <ItemRow key={item.id} item={item} />)}
@@ -118,7 +121,7 @@ function ItemRow({ item }: { item: ItemDto }) {
   return <article className="item-row">
     <span className={`item-indicator status-${item.status.toLowerCase()}`} />
     <div className="item-main"><strong>{item.name}</strong><span>{item.category}</span></div>
-    <div className="item-expiry"><small>{item.effectiveExpirationDate ? 'Завершення' : 'Термін не задано'}</small><strong>{item.effectiveExpirationDate ? new Date(`${item.effectiveExpirationDate}T00:00:00`).toLocaleDateString('uk-UA') : '—'}</strong></div>
+    <div className="item-expiry"><small>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining <= 0 ? 'Термін завершився' : 'Завершення' : 'Термін не задано'}</small><strong>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining < 0 ? `${Math.abs(item.daysRemaining)} дн. тому` : item.daysRemaining === 0 ? 'Сьогодні' : new Date(`${item.effectiveExpirationDate}T00:00:00`).toLocaleDateString('uk-UA') : '—'}</strong>{item.daysRemaining !== null && item.daysRemaining > 0 && <small>Залишилось {item.daysRemaining} дн.</small>}</div>
     <span className={`status-pill status-${item.status.toLowerCase()}`}>{statusLabels[item.status]}</span>
     {item.periodAfterOpeningDays && <span className="pao-tag">PAO {item.periodAfterOpeningDays} дн.</span>}
   </article>
