@@ -56,3 +56,16 @@ dotnet test ExpiraDa.slnx
 ```
 
 The `tests/` projects cover Inventory expiration/PAO calculations and status boundaries, Users email/profile/password-hash rules and salted password hashing, and Notifications defaults, validation, channel toggles, and read-state behavior. They do not start PostgreSQL or Docker. The Docker build restores and publishes only the WebApi project; `tests/` is excluded from its build context and runtime image.
+
+## Web client
+
+The React + TypeScript + Vite client lives in `web/` and is intentionally excluded from the WebApi Docker build. From a terminal:
+
+```powershell
+cd web
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+Vite serves the client at `http://localhost:5173`. `VITE_API_BASE_URL` defaults to `http://localhost:8080` (the Docker Compose API port); set it in `web/.env.local` when the API uses a different address. Start the backend with `docker compose up -d` first. The backend Development CORS policy allows `http://localhost:5173`.
