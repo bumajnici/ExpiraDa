@@ -1,128 +1,181 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, apiRequest } from '../api/client'
 import type { ContainerDetail, ContainerSummary, ItemDto } from '../types/api'
 
+type ContainerSort = 'Alphabetical' | 'CriticalFirst' | 'ExpirationDate'
+type ItemSort = 'CriticalFirst' | 'ExpirationDate' | 'Name'
+type ContainerForm = { name: string; defaultSortOrder: ItemSort }
+type ItemForm = { name: string; category: string; expirationDate: string; openedAt: string; periodAfterOpeningDays: string }
+
+const itemSortOptions: { value: ItemSort; label: string }[] = [
+  { value: 'CriticalFirst', label: 'Критичні спочатку' },
+  { value: 'ExpirationDate', label: 'За терміном придатності' },
+  { value: 'Name', label: 'За назвою' },
+]
 const statusLabels = { Fresh: 'Придатний', ExpiringSoon: 'Незабаром', Expired: 'Протермінований' }
+const emptyItem: ItemForm = { name: '', category: '', expirationDate: '', openedAt: '', periodAfterOpeningDays: '' }
 
 export function InventoryPage() {
   const [containers, setContainers] = useState<ContainerSummary[]>([])
-  const [selectedId, setSelectedId] = useState('')
+  const [activeContainerId, setActiveContainerId] = useState('')
+  const [targetContainerId, setTargetContainerId] = useState('')
   const [detail, setDetail] = useState<ContainerDetail | null>(null)
-  const [name, setName] = useState('')
+  const [containerSort, setContainerSort] = useState<ContainerSort>('CriticalFirst')
+  const [itemSort, setItemSort] = useState<ItemSort>('CriticalFirst')
   const [search, setSearch] = useState('')
-  const [containerSort, setContainerSort] = useState<'Alphabetical' | 'CriticalFirst' | 'ExpirationDate'>('CriticalFirst')
-  const [itemSort, setItemSort] = useState<'CriticalFirst' | 'ExpirationDate' | 'Name'>('CriticalFirst')
-  const [itemForm, setItemForm] = useState({ name: '', category: '', expirationDate: '', openedAt: '', periodAfterOpeningDays: '' })
+  const [containerForm, setContainerForm] = useState<ContainerForm>({ name: '', defaultSortOrder: 'CriticalFirst' })
+  const [itemForm, setItemForm] = useState<ItemForm>(emptyItem)
+  const [modal, setModal] = useState<'create-container' | 'edit-container' | 'delete-container' | 'add-item' | 'edit-item' | 'delete-item' | null>(null)
+  const [targetItem, setTargetItem] = useState<ItemDto | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const loadContainers = useCallback(async () => {
     const result = await apiRequest<ContainerSummary[]>(`/api/containers?sortOrder=${containerSort}`)
     setContainers(result)
-    setSelectedId(current => current && result.some(container => container.id === current) ? current : result[0]?.id ?? '')
-  }, [containerSort])
+    if (activeContainerId && !result.some(container => container.id === activeContainerId)) {
+      setActiveContainerId('')
+      setDetail(null)
+    }
+  }, [activeContainerId, containerSort])
 
   const loadDetail = useCallback(async () => {
-    if (!selectedId) { setDetail(null); return }
+    if (!activeContainerId) { setDetail(null); return }
     const query = new URLSearchParams({ sortBy: itemSort })
     if (search.trim()) query.set('search', search.trim())
-    setDetail(await apiRequest<ContainerDetail>(`/api/containers/${selectedId}?${query}`))
-  }, [selectedId, search, itemSort])
+    setDetail(await apiRequest<ContainerDetail>(`/api/containers/${activeContainerId}?${query}`))
+  }, [activeContainerId, itemSort, search])
 
-  useEffect(() => {
-    loadContainers().catch(showError)
-  }, [loadContainers])
-
-  useEffect(() => {
-    loadDetail().catch(showError)
-  }, [loadDetail])
+  useEffect(() => { loadContainers().catch(showError) }, [loadContainers])
+  useEffect(() => { loadDetail().catch(showError) }, [loadDetail])
 
   function showError(caught: unknown) {
     setError(caught instanceof ApiError ? caught.message : 'Не вдалося завантажити дані.')
   }
 
-  async function createContainer(event: FormEvent<HTMLFormElement>) {
+  function openCreateContainer() {
+    setTargetContainerId('')
+    setContainerForm({ name: '', defaultSortOrder: 'CriticalFirst' })
+    setModal('create-container')
+  }
+
+  function openEditContainer(container: ContainerSummary) {
+    setContainerForm({ name: container.name, defaultSortOrder: container.defaultSortOrder })
+    setTargetContainerId(container.id)
+    setModal('edit-container')
+  }
+
+  async function saveContainer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true); setError('')
     try {
-      const created = await apiRequest<ContainerSummary>('/api/containers', { method: 'POST', body: JSON.stringify({ name: name.trim(), defaultSortOrder: 'CriticalFirst' }) })
-      setName('')
-      await loadContainers()
-      setSelectedId(created.id)
+      if (modal === 'create-container') {
+        const created = await apiRequest<ContainerSummary>('/api/containers', { method: 'POST', body: JSON.stringify(containerForm) })
+        await loadContainers()
+        setActiveContainerId(created.id)
+      } else {
+        await apiRequest<ContainerSummary>(`/api/containers/${targetContainerId}`, { method: 'PUT', body: JSON.stringify(containerForm) })
+        await loadContainers()
+        await loadDetail()
+      }
+      setModal(null)
     } catch (caught) { showError(caught) } finally { setBusy(false) }
   }
 
-  async function addItem(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!selectedId) return
+  async function deleteContainer() {
     setBusy(true); setError('')
     try {
-      await apiRequest<ItemDto>(`/api/containers/${selectedId}/items`, {
-        method: 'POST',
-        body: JSON.stringify({
-          name: itemForm.name.trim(), category: itemForm.category.trim(),
-          expirationDate: itemForm.expirationDate || null, openedAt: itemForm.openedAt || null,
-          periodAfterOpeningDays: itemForm.periodAfterOpeningDays ? Number(itemForm.periodAfterOpeningDays) : null,
-        }),
-      })
-      setItemForm({ name: '', category: '', expirationDate: '', openedAt: '', periodAfterOpeningDays: '' })
+      await apiRequest<void>(`/api/containers/${targetContainerId}`, { method: 'DELETE' })
+      setModal(null); setActiveContainerId(''); setDetail(null)
+      await loadContainers()
+    } catch (caught) { showError(caught) } finally { setBusy(false) }
+  }
+
+  function openAddItem() {
+    setItemForm(emptyItem); setTargetItem(null); setModal('add-item')
+  }
+
+  function openEditItem(item: ItemDto) {
+    setTargetItem(item)
+    setItemForm({ name: item.name, category: item.category, expirationDate: item.expirationDate ?? '', openedAt: item.openedAt ?? '', periodAfterOpeningDays: item.periodAfterOpeningDays?.toString() ?? '' })
+    setModal('edit-item')
+  }
+
+  async function saveItem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!activeContainerId) return
+    setBusy(true); setError('')
+    const payload = {
+      name: itemForm.name.trim(), category: itemForm.category.trim(),
+      expirationDate: itemForm.expirationDate || null, openedAt: itemForm.openedAt || null,
+      periodAfterOpeningDays: itemForm.periodAfterOpeningDays ? Number(itemForm.periodAfterOpeningDays) : null,
+    }
+    try {
+      if (modal === 'edit-item' && targetItem) {
+        await apiRequest<ItemDto>(`/api/items/${targetItem.id}`, { method: 'PUT', body: JSON.stringify(payload) })
+      } else {
+        await apiRequest<ItemDto>(`/api/containers/${activeContainerId}/items`, { method: 'POST', body: JSON.stringify(payload) })
+      }
+      setModal(null)
       await Promise.all([loadContainers(), loadDetail()])
     } catch (caught) { showError(caught) } finally { setBusy(false) }
   }
 
-  return (
-    <div className="page-grid">
-      <section className="page-heading">
-        <div><span className="eyebrow">Ваші запаси</span><h1>Мої списки</h1><p className="muted">Усе необхідне — під контролем і вчасно.</p></div>
-        <div className="heading-stat"><strong>{containers.reduce((total, container) => total + container.totalItemsCount, 0)}</strong><span>товарів загалом</span></div>
-      </section>
-      {error && <div className="alert alert-error" role="alert">{error}<button className="alert-dismiss" onClick={() => setError('')} aria-label="Закрити">×</button></div>}
+  async function deleteItem() {
+    if (!targetItem) return
+    setBusy(true); setError('')
+    try {
+      await apiRequest<void>(`/api/items/${targetItem.id}`, { method: 'DELETE' })
+      setModal(null); setTargetItem(null)
+      await Promise.all([loadContainers(), loadDetail()])
+    } catch (caught) { showError(caught) } finally { setBusy(false) }
+  }
 
-      <section className="inventory-layout">
-        <aside className="panel container-panel">
-          <div className="panel-heading"><div><span className="eyebrow">Колекції</span><h2>Списки</h2></div><span className="count-badge">{containers.length}</span></div>
-          <label className="sort-control">Сортувати списки<select value={containerSort} onChange={event => setContainerSort(event.target.value as typeof containerSort)}><option value="CriticalFirst">Критичні спочатку</option><option value="Alphabetical">За назвою</option><option value="ExpirationDate">За терміном</option></select></label>
-          <div className="container-list">
-            {containers.map(container => <button key={container.id} className={`container-row ${selectedId === container.id ? 'selected' : ''}`} onClick={() => setSelectedId(container.id)}>
-              <span className="container-icon">▤</span><span className="container-row-copy"><strong>{container.name}</strong><small>{container.totalItemsCount} товарів</small></span><span className="row-chevron">›</span>
-            </button>)}
-            {containers.length === 0 && <div className="empty-state compact"><span className="empty-icon">＋</span><strong>Списків ще немає</strong><small>Створіть перший список нижче.</small></div>}
-          </div>
-          <form className="inline-create" onSubmit={createContainer}><label htmlFor="container-name">Новий список</label><div className="inline-fields"><input id="container-name" placeholder="Наприклад, Домашня аптечка" value={name} onChange={event => setName(event.target.value)} maxLength={120} required /><button className="button button-dark" disabled={busy} aria-label="Створити список">＋</button></div></form>
-        </aside>
+  const activeContainer = containers.find(container => container.id === activeContainerId)
 
-        <section className="panel detail-panel">
-          {detail ? <>
-            <div className="detail-heading"><div><span className="eyebrow">Список товарів</span><h2>{detail.name}</h2></div><div className="detail-tools"><label className="search-field"><span aria-hidden="true">⌕</span><input aria-label="Пошук товарів" placeholder="Назва або категорія" value={search} onChange={event => setSearch(event.target.value)} /></label><label className="sort-control sort-inline"><span className="sr-only">Сортувати товари</span><select aria-label="Сортувати товари" value={itemSort} onChange={event => setItemSort(event.target.value as typeof itemSort)}><option value="CriticalFirst">Критичні спочатку</option><option value="ExpirationDate">За терміном</option><option value="Name">За назвою</option></select></label></div></div>
-            {(() => { const summary = containers.find(container => container.id === selectedId); return summary ? <div className="status-summary"><span><i className="dot dot-fresh" />{summary.freshCount} придатні</span><span><i className="dot dot-soon" />{summary.expiringSoonCount} незабаром</span><span><i className="dot dot-expired" />{summary.expiredCount} протерміновані</span></div> : null })()}
-            <div className="items-list">
-              {detail.items.map(item => <ItemRow key={item.id} item={item} />)}
-              {detail.items.length === 0 && <div className="empty-state"><span className="empty-icon">⌕</span><strong>{search ? 'Нічого не знайдено' : 'У цьому списку поки порожньо'}</strong><small>{search ? 'Спробуйте інший запит.' : 'Додайте перший товар нижче.'}</small></div>}
-            </div>
-            <form className="add-item-form" onSubmit={addItem}>
-              <div className="form-section-title"><span className="add-symbol">＋</span><div><strong>Додати товар</strong><small>Вкажіть термін придатності або PAO після відкриття.</small></div></div>
-              <div className="form-grid">
-                <label>Назва<input value={itemForm.name} onChange={event => setItemForm({ ...itemForm, name: event.target.value })} maxLength={200} required /></label>
-                <label>Категорія<input placeholder="Догляд, перев’язувальні…" value={itemForm.category} onChange={event => setItemForm({ ...itemForm, category: event.target.value })} maxLength={100} required /></label>
-                <label>Термін придатності<input type="date" value={itemForm.expirationDate} onChange={event => setItemForm({ ...itemForm, expirationDate: event.target.value })} /></label>
-                <label>Відкрито<input type="date" value={itemForm.openedAt} onChange={event => setItemForm({ ...itemForm, openedAt: event.target.value })} /></label>
-                <label>PAO, днів<input type="number" min="1" placeholder="Наприклад, 30" value={itemForm.periodAfterOpeningDays} onChange={event => setItemForm({ ...itemForm, periodAfterOpeningDays: event.target.value })} /></label>
-                <div className="form-action"><button className="button button-primary" disabled={busy}>{busy ? 'Зберігаємо…' : 'Додати товар'}<span>→</span></button></div>
-              </div>
-            </form>
-          </> : <div className="empty-state detail-empty"><span className="empty-icon">▤</span><strong>Оберіть або створіть список</strong><small>Ваші товари з’являться тут.</small></div>}
-        </section>
+  return <div className="page-grid inventory-page">
+    {error && <div className="alert alert-error" role="alert">{error}<button className="alert-dismiss" onClick={() => setError('')} aria-label="Закрити">×</button></div>}
+    {!activeContainerId ? <>
+      <section className="page-heading"><div><span className="eyebrow">Ваші запаси</span><h1>Мої списки</h1><p className="muted">Усе необхідне — під контролем і вчасно.</p></div><div className="heading-stat"><strong>{containers.reduce((total, container) => total + container.totalItemsCount, 0)}</strong><span>товарів загалом</span></div></section>
+      <div className="inventory-toolbar"><span className="inventory-count">{containers.length} {containers.length === 1 ? 'список' : 'списки'}</span><label className="sort-control sort-inline"><span className="sr-only">Сортувати списки</span><select aria-label="Сортувати списки" value={containerSort} onChange={event => setContainerSort(event.target.value as ContainerSort)}><option value="CriticalFirst">Критичні спочатку</option><option value="Alphabetical">За назвою</option><option value="ExpirationDate">За терміном</option></select></label></div>
+      <section className="container-grid" aria-label="Списки товарів">
+        {containers.map(container => <article className="container-card" key={container.id}>
+          <button className="container-card-open" onClick={() => { setActiveContainerId(container.id); setSearch('') }} aria-label={`Відкрити список ${container.name}`}>
+            <span className="container-card-icon">▤</span><h2>{container.name}</h2><span className="container-card-total">{container.totalItemsCount} товарів</span>
+            <span className="container-card-statuses"><span className="status-count fresh"><i />{container.freshCount}</span><span className="status-count soon"><i />{container.expiringSoonCount}</span><span className="status-count expired"><i />{container.expiredCount}</span></span>
+            <span className={`container-card-worst status-${container.worstStatus.toLowerCase()}`}>{statusLabels[container.worstStatus]}</span>
+          </button>
+          <div className="container-card-actions"><button onClick={() => openEditContainer(container)} aria-label={`Редагувати список ${container.name}`} title="Редагувати список">✎</button><button onClick={() => { setTargetContainerId(container.id); setModal('delete-container') }} aria-label={`Видалити список ${container.name}`} title="Видалити список">⌫</button></div>
+        </article>)}
+        <button className="container-add-card" onClick={openCreateContainer}><span>＋</span><strong>Новий список</strong></button>
+        {containers.length === 0 && <div className="inventory-empty"><span className="empty-icon">▤</span><strong>Почніть зі свого першого списку</strong><small>Створіть список для аптечки, догляду або продуктів.</small></div>}
       </section>
-    </div>
-  )
+    </> : <>
+      <section className="detail-page-heading"><button className="back-button" onClick={() => { setActiveContainerId(''); setDetail(null) }}>← Усі списки</button><div className="detail-page-title"><span className="eyebrow">Вміст списку</span><h1>{detail?.name ?? activeContainer?.name ?? 'Завантаження…'}</h1></div><div className="detail-page-actions"><button className="button button-quiet" onClick={() => activeContainer && openEditContainer(activeContainer)}>Налаштувати список</button><button className="button button-primary" onClick={openAddItem}><span>＋</span> Додати товар</button></div></section>
+      {activeContainer && <div className="status-summary detail-status-summary"><span><i className="dot dot-fresh" />{activeContainer.freshCount} придатні</span><span><i className="dot dot-soon" />{activeContainer.expiringSoonCount} незабаром</span><span><i className="dot dot-expired" />{activeContainer.expiredCount} протерміновані</span></div>}
+      <section className="panel detail-panel inventory-detail-panel">
+        <div className="detail-toolbar"><label className="search-field"><span aria-hidden="true">⌕</span><input aria-label="Пошук товарів" placeholder="Назва або категорія" value={search} onChange={event => setSearch(event.target.value)} /></label><label className="sort-control"><span>Сортування</span><select value={itemSort} onChange={event => setItemSort(event.target.value as ItemSort)}>{itemSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><span className="detail-item-count">{detail?.items.length ?? 0} товарів</span></div>
+        <div className="items-list">{detail?.items.map(item => <ItemRow key={item.id} item={item} onEdit={() => openEditItem(item)} onDelete={() => { setTargetItem(item); setModal('delete-item') }} />)}
+          {detail && detail.items.length === 0 && <div className="empty-state"><span className="empty-icon">⌕</span><strong>{search ? 'Нічого не знайдено' : 'У цьому списку поки порожньо'}</strong><small>{search ? 'Спробуйте інший запит.' : 'Додайте перший товар до списку.'}</small></div>}
+          {!detail && <div className="skeleton-block" />}
+          <button className="item-add-card" onClick={openAddItem}><span>＋</span><strong>Додати товар</strong></button>
+        </div>
+      </section>
+    </>}
+
+    {modal === 'create-container' || modal === 'edit-container' ? <Modal title={modal === 'create-container' ? 'Створити список' : 'Налаштувати список'} onClose={() => setModal(null)}>
+      <form className="modal-form" onSubmit={saveContainer}><label>Назва списку<input autoFocus value={containerForm.name} onChange={event => setContainerForm({ ...containerForm, name: event.target.value })} maxLength={120} placeholder="Наприклад, Домашня аптечка" required /></label><label>Сортування товарів за замовчуванням<select value={containerForm.defaultSortOrder} onChange={event => setContainerForm({ ...containerForm, defaultSortOrder: event.target.value as ItemSort })}>{itemSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-primary" disabled={busy}>{busy ? 'Зберігаємо…' : 'Зберегти'}</button></div></form>
+    </Modal> : null}
+    {modal === 'delete-container' ? <Modal title="Видалити список?" onClose={() => setModal(null)}><p className="modal-message">Список «{activeContainer?.name}» і всі його товари буде видалено.</p><div className="modal-actions"><button className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-danger" disabled={busy} onClick={deleteContainer}>{busy ? 'Видаляємо…' : 'Видалити список'}</button></div></Modal> : null}
+    {modal === 'add-item' || modal === 'edit-item' ? <Modal title={modal === 'add-item' ? 'Додати товар' : 'Редагувати товар'} onClose={() => setModal(null)}><form className="modal-form" onSubmit={saveItem}><label>Назва товару<input autoFocus value={itemForm.name} onChange={event => setItemForm({ ...itemForm, name: event.target.value })} maxLength={200} required /></label><label>Категорія<input placeholder="Догляд, перев’язувальні…" value={itemForm.category} onChange={event => setItemForm({ ...itemForm, category: event.target.value })} maxLength={100} required /></label><div className="modal-form-grid"><label>Термін придатності<input type="date" value={itemForm.expirationDate} onChange={event => setItemForm({ ...itemForm, expirationDate: event.target.value })} /></label><label>Дата відкриття<input type="date" value={itemForm.openedAt} onChange={event => setItemForm({ ...itemForm, openedAt: event.target.value })} /></label></div><label>PAO після відкриття, днів<input type="number" min="1" placeholder="Наприклад, 30" value={itemForm.periodAfterOpeningDays} onChange={event => setItemForm({ ...itemForm, periodAfterOpeningDays: event.target.value })} /></label><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-primary" disabled={busy}>{busy ? 'Зберігаємо…' : modal === 'add-item' ? 'Додати товар' : 'Зберегти зміни'}</button></div></form></Modal> : null}
+    {modal === 'delete-item' ? <Modal title="Видалити товар?" onClose={() => setModal(null)}><p className="modal-message">Товар «{targetItem?.name}» буде видалено зі списку.</p><div className="modal-actions"><button className="button button-quiet" onClick={() => setModal(null)}>Скасувати</button><button className="button button-danger" disabled={busy} onClick={deleteItem}>{busy ? 'Видаляємо…' : 'Видалити товар'}</button></div></Modal> : null}
+  </div>
 }
 
-function ItemRow({ item }: { item: ItemDto }) {
-  return <article className="item-row">
-    <span className={`item-indicator status-${item.status.toLowerCase()}`} />
-    <div className="item-main"><strong>{item.name}</strong><span>{item.category}</span></div>
-    <div className="item-expiry"><small>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining <= 0 ? 'Термін завершився' : 'Завершення' : 'Термін не задано'}</small><strong>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining < 0 ? `${Math.abs(item.daysRemaining)} дн. тому` : item.daysRemaining === 0 ? 'Сьогодні' : new Date(`${item.effectiveExpirationDate}T00:00:00`).toLocaleDateString('uk-UA') : '—'}</strong>{item.daysRemaining !== null && item.daysRemaining > 0 && <small>Залишилось {item.daysRemaining} дн.</small>}</div>
-    <span className={`status-pill status-${item.status.toLowerCase()}`}>{statusLabels[item.status]}</span>
-    {item.periodAfterOpeningDays && <span className="pao-tag">PAO {item.periodAfterOpeningDays} дн.</span>}
-  </article>
+function ItemRow({ item, onEdit, onDelete }: { item: ItemDto; onEdit: () => void; onDelete: () => void }) {
+  return <article className="item-row"><span className={`item-indicator status-${item.status.toLowerCase()}`} /><div className="item-main"><strong>{item.name}</strong><span>{item.category}</span></div><div className="item-expiry"><small>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining <= 0 ? 'Термін завершився' : 'Завершення' : 'Термін не задано'}</small><strong>{item.effectiveExpirationDate ? item.daysRemaining !== null && item.daysRemaining < 0 ? `${Math.abs(item.daysRemaining)} дн. тому` : item.daysRemaining === 0 ? 'Сьогодні' : new Date(`${item.effectiveExpirationDate}T00:00:00`).toLocaleDateString('uk-UA') : '—'}</strong>{item.daysRemaining !== null && item.daysRemaining > 0 && <small>Залишилось {item.daysRemaining} дн.</small>}</div><span className={`status-pill status-${item.status.toLowerCase()}`}>{statusLabels[item.status]}</span>{item.periodAfterOpeningDays && <span className="pao-tag">PAO {item.periodAfterOpeningDays} дн.</span>}<div className="item-row-actions"><button onClick={onEdit} aria-label={`Редагувати ${item.name}`} title="Редагувати">✎</button><button onClick={onDelete} aria-label={`Видалити ${item.name}`} title="Видалити">⌫</button></div></article>
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}><section className="modal-card" role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><h2>{title}</h2><button className="modal-close" onClick={onClose} aria-label="Закрити">×</button></header>{children}</section></div>
 }
