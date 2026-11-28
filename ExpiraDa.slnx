@@ -10,4 +10,7 @@
   <Project Path="src/Modules/Notifications/ExpiraDa.Notifications.Application/ExpiraDa.Notifications.Application.csproj" />
   <Project Path="src/Modules/Notifications/ExpiraDa.Notifications.Infrastructure/ExpiraDa.Notifications.Infrastructure.csproj" />
   <Project Path="src/ExpiraDa.WebApi/ExpiraDa.WebApi.csproj" />
+  <Project Path="tests/ExpiraDa.Inventory.UnitTests/ExpiraDa.Inventory.UnitTests.csproj" />
+  <Project Path="tests/ExpiraDa.Users.UnitTests/ExpiraDa.Users.UnitTests.csproj" />
+  <Project Path="tests/ExpiraDa.Notifications.UnitTests/ExpiraDa.Notifications.UnitTests.csproj" />
 </Solution>

@@ -46,3 +46,13 @@ All module migrations are applied automatically when the API runs in Development
 - Swagger is enabled only in Development. Terminate TLS at the production reverse proxy and provide the API with the correct public HTTPS origin and host configuration.
 
 Rate limiting uses the connection's remote IP. When hosted behind a reverse proxy, configure trusted forwarded headers at the hosting boundary so clients are partitioned by their real address rather than the proxy address.
+
+## Unit tests
+
+Run all database-free unit tests from the repository root:
+
+```powershell
+dotnet test ExpiraDa.slnx
+```
+
+The `tests/` projects cover Inventory expiration/PAO calculations and status boundaries, Users email/profile/password-hash rules and salted password hashing, and Notifications defaults, validation, channel toggles, and read-state behavior. They do not start PostgreSQL or Docker. The Docker build restores and publishes only the WebApi project; `tests/` is excluded from its build context and runtime image.

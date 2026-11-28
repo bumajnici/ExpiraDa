@@ -21,7 +21,7 @@ COPY ["src/Modules/Notifications/ExpiraDa.Notifications.Domain/ExpiraDa.Notifica
 COPY ["src/Modules/Notifications/ExpiraDa.Notifications.Application/ExpiraDa.Notifications.Application.csproj", "src/Modules/Notifications/ExpiraDa.Notifications.Application/"]
 COPY ["src/Modules/Notifications/ExpiraDa.Notifications.Infrastructure/ExpiraDa.Notifications.Infrastructure.csproj", "src/Modules/Notifications/ExpiraDa.Notifications.Infrastructure/"]
 COPY ["src/ExpiraDa.WebApi/ExpiraDa.WebApi.csproj", "src/ExpiraDa.WebApi/"]
-RUN dotnet restore "ExpiraDa.slnx"
+RUN dotnet restore "src/ExpiraDa.WebApi/ExpiraDa.WebApi.csproj"
 COPY . .
 RUN dotnet build "src/ExpiraDa.WebApi/ExpiraDa.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/build --no-restore
 
