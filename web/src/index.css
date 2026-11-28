@@ -283,9 +283,10 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
 .inventory-count, .detail-item-count { color: #788b99; font-size: 12px; }
 .container-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 19px; }
 .container-card, .container-add-card { position: relative; aspect-ratio: 1 / 1; min-width: 0; overflow: hidden; border: 1px solid #e3eaf0; border-radius: 17px; background: #fff; box-shadow: 0 8px 24px rgba(38, 69, 90, .055); }
-.container-card { display: flex; flex-direction: column; }
+.container-card { display: flex; flex-direction: column; transition: transform 180ms ease; transform-origin: center; }
+.container-card:hover { z-index: 2; transform: scale(1.04); }
 .container-card-open { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 0; padding: 20px 15px 10px; border: 0; color: inherit; background: transparent; text-align: center; }
-.container-card-open:hover { background: #f8fcff; }
+.container-card-open:hover { background: transparent; }
 .container-card-icon { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 15px; border-radius: 17px; color: #3185b8; background: #e9f5fc; font-size: 26px; }
 .container-card h2 { display: -webkit-box; width: 100%; margin: 0; overflow: hidden; color: #293f50; font-size: 16px; line-height: 1.35; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .container-card-total { margin-top: 7px; color: #7b8e9c; font-size: 12px; }
@@ -359,6 +360,11 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
   .detail-page-title h1 { font-size: 22px; }.detail-page-actions { gap: 4px; }.detail-page-actions .button { min-height: 36px; padding: 0 8px; font-size: 10px; }
   .inventory-detail-panel { padding: 14px; }.item-row { gap: 8px; }.item-row-actions { width: 100%; justify-content: flex-end; }
   .modal-card { padding: 18px; }.modal-form-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container-card { transition: none; }
+  .container-card:hover { transform: none; }
 }
 
 /* Product cards mirror the square container tiles in the list detail view. */
