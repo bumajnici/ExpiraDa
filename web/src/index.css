@@ -69,6 +69,8 @@ input::placeholder { color: #a5b0a9; }
 .verification-actions button:hover, .verification-link:hover { color: #1d5d3b; text-decoration: underline; }
 .verification-actions button:disabled { cursor: wait; opacity: .6; }
 .verification-link { display: block; margin: 14px auto 0; }
+.push-connect-button { display: block; margin: -7px 0 14px auto; padding: 5px 0; border: 0; color: #347653; background: transparent; font-size: 12px; font-weight: 650; }
+.push-connect-button:hover:not(:disabled) { color: #1d5d3b; text-decoration: underline; }
 
 /* Main application */
 .app-shell { min-height: 100vh; }

@@ -3,7 +3,7 @@ using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
-using ExpiraDa.Users.Application.Abstractions;
+using ExpiraDa.Shared.Kernel.Contracts;
 
 namespace ExpiraDa.Users.Infrastructure.Email;
 

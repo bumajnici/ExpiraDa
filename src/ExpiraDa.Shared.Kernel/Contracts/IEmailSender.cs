@@ -1,9 +1,9 @@
-namespace ExpiraDa.Users.Application.Abstractions;
+namespace ExpiraDa.Shared.Kernel.Contracts;
 
-/// <summary>Sends a plain-text email through the configured SMTP server.</summary>
+/// <summary>Sends plain-text email through the application's configured delivery provider.</summary>
 public interface IEmailSender
 {
-    /// <summary>Sends a message to a single recipient.</summary>
+    /// <summary>Sends a message to one recipient.</summary>
     /// <param name="recipient">Recipient email address.</param>
     /// <param name="subject">Message subject.</param>
     /// <param name="body">Plain-text message body.</param>

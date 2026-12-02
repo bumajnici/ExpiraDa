@@ -6,6 +6,7 @@ using ExpiraDa.Users.Domain.Users;
 using MediatR;
 using ExpiraDa.Users.Application.Users.EmailVerification;
 using System.Security.Cryptography;
+using ExpiraDa.Shared.Kernel.Contracts;
 
 namespace ExpiraDa.Users.Application.Users.Registration;
 

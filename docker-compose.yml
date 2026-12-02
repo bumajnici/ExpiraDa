@@ -49,6 +49,11 @@ services:
       Smtp__SenderName: ${SMTP_SENDER_NAME:-ExpiraDa}
       Smtp__Security: ${SMTP_SECURITY:-StartTls}
       Smtp__TimeoutMilliseconds: ${SMTP_TIMEOUT_MILLISECONDS:-15000}
+      Vapid__PublicKey: ${VAPID_PUBLIC_KEY:-}
+      Vapid__PrivateKey: ${VAPID_PRIVATE_KEY:-}
+      Vapid__Subject: ${VAPID_SUBJECT:-}
+      Notifications__ExpirationCheck__Enabled: ${NOTIFICATIONS_EXPIRATION_CHECK_ENABLED:-true}
+      Notifications__ExpirationCheck__IntervalMinutes: ${NOTIFICATIONS_EXPIRATION_CHECK_INTERVAL_MINUTES:-60}
     ports:
       - "${WEBAPI_HTTP_PORT:-8080}:8080"
 

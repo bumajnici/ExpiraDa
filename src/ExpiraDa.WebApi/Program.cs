@@ -208,6 +208,11 @@ public class Program
                 "SMTP_SENDER_NAME" => "Smtp__SenderName",
                 "SMTP_SECURITY" => "Smtp__Security",
                 "SMTP_TIMEOUT_MILLISECONDS" => "Smtp__TimeoutMilliseconds",
+                "VAPID_PUBLIC_KEY" => "Vapid__PublicKey",
+                "VAPID_PRIVATE_KEY" => "Vapid__PrivateKey",
+                "VAPID_SUBJECT" => "Vapid__Subject",
+                "NOTIFICATIONS_EXPIRATION_CHECK_ENABLED" => "Notifications__ExpirationCheck__Enabled",
+                "NOTIFICATIONS_EXPIRATION_CHECK_INTERVAL_MINUTES" => "Notifications__ExpirationCheck__IntervalMinutes",
                 _ => key
             };
             if (Environment.GetEnvironmentVariable(key) is null && Environment.GetEnvironmentVariable(configurationKey) is null)

@@ -15,7 +15,7 @@ public sealed class NotificationSettings : AggregateRoot<Guid>
     /// <summary>Gets the owning user identifier.</summary>
     public Guid UserId { get; private set; }
     /// <summary>Gets whether browser push notifications are enabled.</summary>
-    public bool WebPushEnabled { get; private set; } = true;
+    public bool WebPushEnabled { get; private set; }
     /// <summary>Gets whether email notifications are enabled.</summary>
     public bool EmailEnabled { get; private set; }
     /// <summary>Gets the first warning lead time in days.</summary>

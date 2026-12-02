@@ -10,7 +10,7 @@ public sealed class NotificationSettingsTests
     {
         var settings = NotificationSettings.CreateDefault(Guid.NewGuid());
 
-        Assert.True(settings.WebPushEnabled);
+        Assert.False(settings.WebPushEnabled);
         Assert.False(settings.EmailEnabled);
         Assert.Equal(7, settings.FirstWarningDaysBefore);
         Assert.Equal(7, settings.RepeatExpiredIntervalDays);
@@ -47,7 +47,7 @@ public sealed class NotificationSettingsTests
         Assert.Throws<InvalidNotificationDataException>(() =>
             settings.UpdateSettings(false, true, firstWarning, repeatInterval));
 
-        Assert.True(settings.WebPushEnabled);
+        Assert.False(settings.WebPushEnabled);
         Assert.False(settings.EmailEnabled);
         Assert.Equal(7, settings.FirstWarningDaysBefore);
         Assert.Equal(7, settings.RepeatExpiredIntervalDays);
@@ -61,7 +61,7 @@ public sealed class NotificationSettingsTests
         settings.SetChannelEnabled(NotificationChannel.Email, true);
 
         Assert.True(settings.EmailEnabled);
-        Assert.True(settings.WebPushEnabled);
+        Assert.False(settings.WebPushEnabled);
     }
 
     [Fact]

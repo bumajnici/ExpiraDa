@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, apiRequest } from '../api/client'
+import { decodeVapidPublicKey, deletePushSubscription, getVapidPublicKey, savePushSubscription } from '../api/push'
 import type { NotificationLog, NotificationSettings } from '../types/api'
 
 export function NotificationsPage() {
@@ -8,6 +9,8 @@ export function NotificationsPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pushSupported, setPushSupported] = useState<boolean | null>(null)
+  const [browserPushSubscription, setBrowserPushSubscription] = useState<PushSubscription | null>(null)
 
   const loadHistory = useCallback(async () => setHistory(await apiRequest<NotificationLog[]>('/api/notifications/history?take=30')), [])
 
@@ -18,6 +21,83 @@ export function NotificationsPage() {
     ]).then(([nextSettings, nextHistory]) => { setSettings(nextSettings); setHistory(nextHistory) })
       .catch(caught => setError(caught instanceof ApiError ? caught.message : 'Не вдалося завантажити сповіщення.'))
   }, [])
+
+  useEffect(() => {
+    let active = true
+    async function inspectBrowserPush() {
+      const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+      if (!supported) {
+        if (active) setPushSupported(false)
+        return
+      }
+
+      try {
+        const registration = await navigator.serviceWorker.register('/service-worker.js')
+        const subscription = await registration.pushManager.getSubscription()
+        if (active) {
+          setPushSupported(true)
+          setBrowserPushSubscription(subscription)
+        }
+      } catch {
+        if (active) setPushSupported(false)
+      }
+    }
+
+    void inspectBrowserPush()
+    return () => { active = false }
+  }, [])
+
+  async function toggleWebPush(enabled: boolean) {
+    if (!settings) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      if (enabled) {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+          throw new Error('Цей браузер не підтримує Web Push.')
+        }
+        let permission = Notification.permission
+        if (permission === 'denied') {
+          throw new Error('Дозвіл на сповіщення заблоковано в браузері. Дозвольте сповіщення для цього сайту в налаштуваннях браузера.')
+        }
+        if (permission !== 'granted') permission = await Notification.requestPermission()
+        if (permission !== 'granted') throw new Error('Браузер не надав дозвіл на Web Push.')
+
+        const registration = await navigator.serviceWorker.register('/service-worker.js')
+        let subscription = await registration.pushManager.getSubscription()
+        if (!subscription) {
+          const publicKey = await getVapidPublicKey()
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeVapidPublicKey(publicKey),
+          })
+        }
+        await savePushSubscription(subscription)
+        const updated = await apiRequest<NotificationSettings>('/api/notifications/settings', {
+          method: 'PUT',
+          body: JSON.stringify({ ...settings, webPushEnabled: true }),
+        })
+        setBrowserPushSubscription(subscription)
+        setSettings(updated)
+        setMessage('Web Push увімкнено для цього браузера.')
+      } else {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        const subscription = await registration?.pushManager.getSubscription()
+        if (subscription) {
+          await deletePushSubscription(subscription.endpoint)
+          await subscription.unsubscribe()
+        }
+        const updated = await apiRequest<NotificationSettings>('/api/notifications/settings', {
+          method: 'PUT',
+          body: JSON.stringify({ ...settings, webPushEnabled: false }),
+        })
+        setBrowserPushSubscription(null)
+        setSettings(updated)
+        setMessage('Web Push вимкнено.')
+      }
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : caught instanceof Error ? caught.message : 'Не вдалося налаштувати Web Push.')
+    } finally { setBusy(false) }
+  }
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,7 +137,8 @@ export function NotificationsPage() {
       <form className="panel settings-panel" onSubmit={saveSettings}>
         <div className="panel-heading"><div><span className="eyebrow">Ваші уподобання</span><h2>Канали та правила</h2></div><span className="settings-icon">⌁</span></div>
         {settings ? <>
-          <label className="toggle-row"><span className="toggle-copy"><strong>Web Push</strong><small>Сповіщення у браузері</small></span><input type="checkbox" checked={settings.webPushEnabled} onChange={event => setSettings({ ...settings, webPushEnabled: event.target.checked })} /></label>
+          <label className="toggle-row"><span className="toggle-copy"><strong>Web Push</strong><small>{pushSupported === false ? 'Браузер або з’єднання не підтримує push' : browserPushSubscription ? 'Цей браузер підписаний на сповіщення' : 'Сповіщення у підтримуваних браузерах'}</small></span><input type="checkbox" checked={settings.webPushEnabled} disabled={busy || (pushSupported === false && !settings.webPushEnabled)} onChange={event => { void toggleWebPush(event.target.checked) }} /></label>
+          {settings.webPushEnabled && pushSupported && !browserPushSubscription && <button type="button" className="push-connect-button" disabled={busy} onClick={() => { void toggleWebPush(true) }}>Підключити цей браузер</button>}
           <label className="toggle-row"><span className="toggle-copy"><strong>Email</strong><small>Надсилання на вашу пошту</small></span><input type="checkbox" checked={settings.emailEnabled} onChange={event => setSettings({ ...settings, emailEnabled: event.target.checked })} /></label>
           <div className="settings-divider" />
           <div className="form-grid settings-numbers">
@@ -66,7 +147,7 @@ export function NotificationsPage() {
           </div>
           <button className="button button-dark button-wide" disabled={busy}>{busy ? 'Зберігаємо…' : 'Зберегти налаштування'}</button>
         </> : <div className="skeleton-block" />}
-        <div className="settings-note"><span>i</span><p>У режимі розробки доставка каналами імітується. Запис з’явиться в історії сповіщень.</p></div>
+        <div className="settings-note"><span>i</span><p>Web Push надходить у підтримуваних браузерах після дозволу на сповіщення. Для локальної розробки відкривайте сайт на localhost або через HTTPS.</p></div>
         <button type="button" className="button button-quiet button-wide" disabled={busy} onClick={() => runAction('/api/notifications/test', () => 'Тестове сповіщення додано до історії.')}>Надіслати тестове сповіщення</button>
       </form>
 

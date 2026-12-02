@@ -27,7 +27,14 @@ public static class NotificationsModuleServiceCollectionExtensions
         services.AddScoped<INotificationSettingsRepository, NotificationSettingsRepository>();
         services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
         services.AddScoped<INotificationsUnitOfWork, NotificationsUnitOfWork>();
-        services.AddScoped<INotificationDeliveryService, LoggingNotificationDeliveryService>();
+        services.AddScoped<IBrowserPushSubscriptionRepository, BrowserPushSubscriptionRepository>();
+        services.AddScoped<INotificationPushSender, WebPushNotificationSender>();
+        services.AddScoped<EmailNotificationDeliveryService>();
+        services.AddScoped<INotificationDeliveryService, NotificationDeliveryService>();
+        services.Configure<VapidOptions>(configuration.GetSection(VapidOptions.SectionName));
+        services.AddSingleton<WebPush.WebPushClient>();
+        services.Configure<ExpirationCheckOptions>(configuration.GetSection(ExpirationCheckOptions.SectionName));
+        services.AddHostedService<ExpirationCheckBackgroundService>();
         services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(NotificationsApplicationMarker).Assembly));
         return services;
     }

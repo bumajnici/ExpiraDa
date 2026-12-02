@@ -33,8 +33,11 @@ ASP.NET Core environment variables use double underscores for nested settings:
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP server and optional authentication |
 | `SMTP_SENDER_EMAIL`, `SMTP_SENDER_NAME` | Sender address and display name |
 | `SMTP_SECURITY`, `SMTP_TIMEOUT_MILLISECONDS` | MailKit TLS mode and connection timeout |
+| `NOTIFICATIONS_EXPIRATION_CHECK_ENABLED`, `NOTIFICATIONS_EXPIRATION_CHECK_INTERVAL_MINUTES` | Enable periodic expiration checks and set their interval |
 
 `appsettings.json` contains non-secret defaults only. Production secrets must be injected by the deployment environment or a secret manager, never committed to the repository. `appsettings.Production.json` leaves CORS origins empty (which denies browser origins) and disables startup migrations. Configure explicit HTTPS frontend origins for production; wildcard origins are rejected outside Development. CORS does not replace authentication or authorization.
+
+When a user's `EmailEnabled` notification setting is on, Notifications reads that user's current email address from Users and sends notification email through the shared SMTP sender. SMTP failures are logged and do not prevent other notifications in the same expiration check from being delivered. The periodic checker waits for its configured interval before the first run; it is enabled in Development and Compose, while the base/Production setting is disabled unless explicitly enabled. In a multi-instance deployment, enable the worker on only one instance to avoid duplicate checks. The authenticated `POST /api/notifications/check-now` endpoint remains available for manual checks.
 
 ## Migrations
 
@@ -59,7 +62,7 @@ Run all database-free unit tests from the repository root:
 dotnet test ExpiraDa.slnx
 ```
 
-The `tests/` projects cover Inventory expiration/PAO calculations and status boundaries, Users email/profile/password-hash rules and salted password hashing, and Notifications defaults, validation, channel toggles, and read-state behavior. They do not start PostgreSQL or Docker. The Docker build restores and publishes only the WebApi project; `tests/` is excluded from its build context and runtime image.
+The `tests/` projects cover Inventory expiration/PAO calculations and status boundaries, Users email/profile/password-hash rules and salted password hashing, and Notifications settings and email-delivery behavior. They do not start PostgreSQL or Docker. The Docker build restores and publishes only the WebApi project; `tests/` is excluded from its build context and runtime image.
 
 ## Web client
 
@@ -75,3 +78,9 @@ npm run dev
 Vite serves the client at `http://localhost:5173`. `VITE_API_BASE_URL` defaults to `http://localhost:8080` (the Docker Compose API port); set it in `web/.env.local` when the API uses a different address. Start the backend with `docker compose up -d` first. The backend Development CORS policy allows `http://localhost:5173`.
 
 To exercise email verification in the browser, configure the `SMTP_*` values in the repository-root `.env`, start the backend, and register with an inbox you can access. The client switches to a token-entry form after registration. You can also sign in to an unverified account; an Inventory write request returns 403 and opens the verification form. After submitting the token from the email, the client returns to Inventory. The form also supports resending the email. A missing or failing SMTP server is shown as an API error instead of a successful registration.
+
+### Web Push notifications
+
+Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` in the repository-root `.env`. Generate a matching key pair with the `web-push` CLI (`npx web-push generate-vapid-keys`) and keep the private key server-side. The API exposes the public key at `GET /api/notifications/push/vapid-public-key`; the authenticated browser registers its service worker and saves its `PushManager` subscription through the Notifications API. Apply the Notifications migration before using push subscriptions.
+
+Run the client at `http://localhost:5173` (or use HTTPS outside localhost), sign in, open Notifications, and enable Web Push. Allow browser notifications when prompted, then use **Надіслати тестове сповіщення** to verify delivery. Push subscriptions are per browser/device; users can disable the channel in Notifications settings. The service worker opens the associated list when a notification includes one, and revoked subscriptions are removed after the push service returns HTTP 404 or 410.

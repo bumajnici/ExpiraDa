@@ -14,6 +14,8 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<NotificationSettings> Settings => Set<NotificationSettings>();
     /// <summary>Gets notification history entries.</summary>
     public DbSet<NotificationLog> Logs => Set<NotificationLog>();
+    /// <summary>Gets per-browser push subscriptions.</summary>
+    public DbSet<BrowserPushSubscription> PushSubscriptions => Set<BrowserPushSubscription>();
 
     /// <summary>Applies Notifications entity configurations in its database schema.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Notifications\ExpiraDa.Notifications.Domain\ExpiraDa.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\ExpiraDa.Notifications.Infrastructure\ExpiraDa.Notifications.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

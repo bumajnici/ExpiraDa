@@ -1,5 +1,6 @@
 using ExpiraDa.Users.Application.Abstractions;
 using ExpiraDa.Users.Domain.Users;
+using ExpiraDa.Shared.Kernel.Contracts;
 using MediatR;
 
 namespace ExpiraDa.Users.Application.Users.EmailVerification;

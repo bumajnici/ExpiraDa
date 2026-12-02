@@ -4,10 +4,13 @@ using ExpiraDa.Notifications.Application.History;
 using ExpiraDa.Notifications.Application.Monitoring;
 using ExpiraDa.Notifications.Application.Notifications;
 using ExpiraDa.Notifications.Application.Settings;
+using ExpiraDa.Notifications.Domain.Notifications;
+using ExpiraDa.Notifications.Infrastructure.Delivery;
 using ExpiraDa.WebApi.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace ExpiraDa.WebApi.Controllers;
 
@@ -18,9 +21,50 @@ namespace ExpiraDa.WebApi.Controllers;
 public sealed class NotificationsController : ControllerBase
 {
     private readonly ISender _sender;
+    private readonly IOptions<VapidOptions> _vapidOptions;
     /// <summary>Initializes the controller.</summary>
     /// <param name="sender">The MediatR request dispatcher.</param>
-    public NotificationsController(ISender sender) => _sender = sender;
+    /// <param name="vapidOptions">The application server's VAPID configuration.</param>
+    public NotificationsController(ISender sender, IOptions<VapidOptions> vapidOptions)
+    {
+        _sender = sender;
+        _vapidOptions = vapidOptions;
+    }
+
+    /// <summary>Returns the public application server key required to subscribe this browser.</summary>
+    [AllowAnonymous]
+    [HttpGet("push/vapid-public-key")]
+    [ProducesResponseType(typeof(VapidPublicKeyResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public ActionResult<VapidPublicKeyResponse> GetVapidPublicKey()
+    {
+        var settings = _vapidOptions.Value;
+        if (!settings.IsConfigured)
+            throw new VapidConfigurationException("Web Push is not configured. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT.");
+        return Ok(new VapidPublicKeyResponse(settings.PublicKey));
+    }
+
+    /// <summary>Saves or refreshes a push subscription for the current user.</summary>
+    [HttpPost("push/subscriptions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SavePushSubscription(SavePushSubscriptionRequest request, CancellationToken cancellationToken)
+    {
+        await _sender.Send(new SavePushSubscriptionCommand(GetUserId(), request.Endpoint, request.Keys.P256dh, request.Keys.Auth), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Removes the current user's push subscription for one browser endpoint.</summary>
+    [HttpDelete("push/subscriptions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> DeletePushSubscription([FromQuery] string endpoint, CancellationToken cancellationToken)
+    {
+        await _sender.Send(new DeletePushSubscriptionCommand(GetUserId(), endpoint), cancellationToken);
+        return NoContent();
+    }
 
     /// <summary>Gets or creates default notification settings.</summary>
     /// <param name="cancellationToken">A token that cancels the request.</param>
