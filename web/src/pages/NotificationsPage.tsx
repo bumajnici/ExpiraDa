@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ApiError, apiRequest } from '../api/client'
+import { apiRequest, getUserErrorMessage, UserMessageError } from '../api/client'
 import { decodeVapidPublicKey, deletePushSubscription, getVapidPublicKey, savePushSubscription } from '../api/push'
 import type { NotificationLog, NotificationSettings } from '../types/api'
 
@@ -19,7 +19,7 @@ export function NotificationsPage() {
       apiRequest<NotificationSettings>('/api/notifications/settings'),
       apiRequest<NotificationLog[]>('/api/notifications/history?take=30'),
     ]).then(([nextSettings, nextHistory]) => { setSettings(nextSettings); setHistory(nextHistory) })
-      .catch(caught => setError(caught instanceof ApiError ? caught.message : 'Не вдалося завантажити сповіщення.'))
+      .catch(caught => setError(getUserErrorMessage(caught, 'Не вдалося завантажити сповіщення. Перевірте з’єднання та спробуйте ще раз.')))
   }, [])
 
   useEffect(() => {
@@ -53,14 +53,14 @@ export function NotificationsPage() {
     try {
       if (enabled) {
         if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-          throw new Error('Цей браузер не підтримує Web Push.')
+          throw new UserMessageError('Цей браузер не підтримує push-сповіщення. Спробуйте відкрити сайт в іншому браузері.')
         }
         let permission = Notification.permission
         if (permission === 'denied') {
-          throw new Error('Дозвіл на сповіщення заблоковано в браузері. Дозвольте сповіщення для цього сайту в налаштуваннях браузера.')
+          throw new UserMessageError('Сповіщення для цього сайту заблоковані. Дозвольте їх у налаштуваннях браузера та спробуйте знову.')
         }
         if (permission !== 'granted') permission = await Notification.requestPermission()
-        if (permission !== 'granted') throw new Error('Браузер не надав дозвіл на Web Push.')
+        if (permission !== 'granted') throw new UserMessageError('Щоб отримувати push-сповіщення, дозвольте їх показ у браузері.')
 
         const registration = await navigator.serviceWorker.register('/service-worker.js')
         let subscription = await registration.pushManager.getSubscription()
@@ -95,7 +95,7 @@ export function NotificationsPage() {
         setMessage('Web Push вимкнено.')
       }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : caught instanceof Error ? caught.message : 'Не вдалося налаштувати Web Push.')
+      setError(getUserErrorMessage(caught, 'Не вдалося підключити push-сповіщення. Перевірте дозвіл браузера та спробуйте ще раз.'))
     } finally { setBusy(false) }
   }
 
@@ -109,7 +109,7 @@ export function NotificationsPage() {
         firstWarningDaysBefore: settings.firstWarningDaysBefore, repeatExpiredIntervalDays: settings.repeatExpiredIntervalDays,
       }) })
       setSettings(updated); setMessage('Налаштування збережено.')
-    } catch (caught) { setError(caught instanceof ApiError ? caught.message : 'Не вдалося зберегти налаштування.') }
+    } catch (caught) { setError(getUserErrorMessage(caught, 'Не вдалося зберегти налаштування. Спробуйте ще раз.')) }
     finally { setBusy(false) }
   }
 
@@ -119,7 +119,7 @@ export function NotificationsPage() {
       const result = await apiRequest<unknown>(path, { method: 'POST' })
       setMessage(success(result))
       await loadHistory()
-    } catch (caught) { setError(caught instanceof ApiError ? caught.message : 'Не вдалося виконати дію.') }
+    } catch (caught) { setError(getUserErrorMessage(caught, 'Не вдалося виконати дію. Спробуйте ще раз.')) }
     finally { setBusy(false) }
   }
 
@@ -127,7 +127,7 @@ export function NotificationsPage() {
     try {
       await apiRequest<void>(`/api/notifications/${id}/read`, { method: 'POST' })
       setHistory(current => current.map(log => log.id === id ? { ...log, isRead: true } : log))
-    } catch (caught) { setError(caught instanceof ApiError ? caught.message : 'Не вдалося оновити сповіщення.') }
+    } catch (caught) { setError(getUserErrorMessage(caught, 'Не вдалося оновити сповіщення. Спробуйте ще раз.')) }
   }
 
   return <div className="page-grid">

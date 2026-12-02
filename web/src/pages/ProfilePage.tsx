@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, apiRequest } from '../api/client'
+import { apiRequest, getUserErrorMessage } from '../api/client'
 import { useAuth } from '../components/AuthProvider'
 
 export function ProfilePage() {
@@ -18,7 +18,7 @@ export function ProfilePage() {
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
     try { await updateProfile(displayName.trim(), email.trim()); setMessage('Профіль оновлено.') }
-    catch (caught) { setError(caught instanceof ApiError ? caught.message : 'Не вдалося зберегти профіль.') }
+    catch (caught) { setError(getUserErrorMessage(caught, 'Не вдалося зберегти зміни профілю. Перевірте дані та спробуйте ще раз.')) }
     finally { setBusy(false) }
   }
 
@@ -30,7 +30,7 @@ export function ProfilePage() {
     try {
       await apiRequest<void>('/api/users/me/password', { method: 'PUT', body: JSON.stringify({ currentPassword, newPassword, confirmNewPassword }) })
       setCurrentPassword(''); setNewPassword(''); setConfirmNewPassword(''); setMessage('Пароль змінено.')
-    } catch (caught) { setError(caught instanceof ApiError ? caught.message : 'Не вдалося змінити пароль.') }
+    } catch (caught) { setError(getUserErrorMessage(caught, 'Не вдалося змінити пароль. Перевірте поточний пароль і спробуйте ще раз.')) }
     finally { setBusy(false) }
   }
 

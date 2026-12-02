@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ApiError, apiRequest } from '../api/client'
+import { ApiError, apiRequest, getUserErrorMessage } from '../api/client'
 import type { ContainerDetail, ContainerSummary, ItemDto } from '../types/api'
 
 type ItemSort = 'CriticalFirst' | 'ExpirationDate' | 'Name'
@@ -52,7 +52,7 @@ export function InventoryPage({ listId, onNavigateToList, onEmailVerificationReq
       return
     }
     if (caught instanceof ApiError && caught.code === 'email_not_verified') onEmailVerificationRequired()
-    setError(caught instanceof ApiError ? caught.message : 'Не вдалося завантажити дані.')
+    setError(getUserErrorMessage(caught, 'Не вдалося завантажити дані. Перевірте з’єднання та спробуйте ще раз.'))
   }
 
   function openCreateContainer() {

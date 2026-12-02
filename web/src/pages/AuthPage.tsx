@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ApiError } from '../api/client'
+import { getUserErrorMessage } from '../api/client'
 import { resendVerificationEmail, verifyEmail } from '../api/auth'
 import { useAuth } from '../components/AuthProvider'
 
@@ -37,7 +37,7 @@ export function AuthPage({ initialMode = 'login', initialEmail = '', onVerified 
           setPassword('')
         }
       } catch (caught) {
-        setError(caught instanceof ApiError ? caught.message : 'Не вдалося підтвердити email.')
+        setError(getUserErrorMessage(caught, 'Не вдалося підтвердити адресу електронної пошти. Спробуйте ще раз.'))
       } finally {
         setBusy(false)
       }
@@ -58,7 +58,7 @@ export function AuthPage({ initialMode = 'login', initialEmail = '', onVerified 
         setVerificationCode('')
       }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Не вдалося виконати запит.')
+      setError(getUserErrorMessage(caught, 'Не вдалося виконати запит. Перевірте введені дані та спробуйте ще раз.'))
     } finally {
       setBusy(false)
     }
@@ -73,7 +73,7 @@ export function AuthPage({ initialMode = 'login', initialEmail = '', onVerified 
       await resendVerificationEmail(email.trim())
       setSuccess('Якщо для цієї адреси є непідтверджений акаунт, лист надіслано. Перевірте також папку «Спам».')
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Не вдалося запросити лист.')
+      setError(getUserErrorMessage(caught, 'Не вдалося надіслати лист. Спробуйте ще раз трохи пізніше.'))
     } finally {
       setBusy(false)
     }
