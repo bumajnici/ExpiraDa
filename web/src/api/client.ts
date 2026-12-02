@@ -6,12 +6,14 @@ export const unauthorizedEvent = 'expirada:unauthorized'
 
 export class ApiError extends Error {
   readonly status: number
+  readonly code?: string
   readonly errors?: Record<string, string[]>
 
-  constructor(status: number, message: string, errors?: Record<string, string[]>) {
+  constructor(status: number, message: string, errors?: Record<string, string[]>, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
     this.errors = errors
   }
 }
@@ -53,9 +55,9 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     const message = validationMessages.length
       ? validationMessages.join(' ')
       : problem.detail || problem.title || `Запит завершився помилкою (${response.status}).`
-    throw new ApiError(response.status, message, problem.errors)
+    throw new ApiError(response.status, message, problem.errors, problem.code)
   }
 
-  if (response.status === 204) return undefined as T
+  if (response.status === 202 || response.status === 204 || response.status === 205) return undefined as T
   return await response.json() as T
 }

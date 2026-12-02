@@ -14,7 +14,7 @@ const itemSortOptions: { value: ItemSort; label: string }[] = [
 const statusLabels = { Fresh: 'Придатний', ExpiringSoon: 'Незабаром', Expired: 'Протермінований' }
 const emptyItem: ItemForm = { name: '', category: '', expirationDate: '', openedAt: '', periodAfterOpeningDays: '' }
 
-export function InventoryPage({ listId, onNavigateToList }: { listId: string | null; onNavigateToList: (id: string | null) => void }) {
+export function InventoryPage({ listId, onNavigateToList, onEmailVerificationRequired }: { listId: string | null; onNavigateToList: (id: string | null) => void; onEmailVerificationRequired: () => void }) {
   const [containers, setContainers] = useState<ContainerSummary[]>([])
   const [targetContainerId, setTargetContainerId] = useState('')
   const [detail, setDetail] = useState<ContainerDetail | null>(null)
@@ -51,6 +51,7 @@ export function InventoryPage({ listId, onNavigateToList }: { listId: string | n
       setError('Список не знайдено або у вас немає до нього доступу.')
       return
     }
+    if (caught instanceof ApiError && caught.code === 'email_not_verified') onEmailVerificationRequired()
     setError(caught instanceof ApiError ? caught.message : 'Не вдалося завантажити дані.')
   }
 

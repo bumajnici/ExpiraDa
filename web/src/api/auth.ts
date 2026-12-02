@@ -19,3 +19,17 @@ export const signUp = (
     body: JSON.stringify({ displayName, email, password, confirmPassword }),
     authenticated: false,
   })
+
+export const verifyEmail = (email: string, code: string): Promise<void> =>
+  apiRequest<void>('/api/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ email, code }),
+    authenticated: false,
+  })
+
+export const resendVerificationEmail = (email: string): Promise<void> =>
+  apiRequest<void>('/api/auth/resend-verification', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+    authenticated: false,
+  })

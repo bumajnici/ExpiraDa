@@ -64,6 +64,11 @@ input { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid #dfe7e
 input:focus { border-color: #79aa8c; box-shadow: 0 0 0 3px rgba(73,143,100,.1); }
 input::placeholder { color: #a5b0a9; }
 .auth-card .button { min-height: 48px; margin-top: 5px; }.auth-legal { margin-top: 24px; color: #9aa69e; font-size: 11px; text-align: center; }
+.verification-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 17px; }
+.verification-actions button, .verification-link { padding: 5px 0; border: 0; color: #347653; background: transparent; font-size: 12px; font-weight: 650; }
+.verification-actions button:hover, .verification-link:hover { color: #1d5d3b; text-decoration: underline; }
+.verification-actions button:disabled { cursor: wait; opacity: .6; }
+.verification-link { display: block; margin: 14px auto 0; }
 
 /* Main application */
 .app-shell { min-height: 100vh; }

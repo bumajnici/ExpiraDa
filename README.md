@@ -15,7 +15,7 @@ ExpiraDa is a .NET 10 modular monolith backed by PostgreSQL and Entity Framework
 
    The API is exposed at `http://localhost:8080` and PostgreSQL at `localhost:5433`. Swagger UI is available at `http://localhost:8080/swagger` in Development. PostgreSQL data persists in the `postgres_data` volume.
 
-Compose loads `.env` for interpolation. Keep `ConnectionStrings__DefaultConnection` in sync with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`; inside Docker it must use `Host=postgres;Port=5432`. The API started directly from Rider does not load `.env`; it uses `appsettings.Development.json` or environment variables/User Secrets. The committed Development settings are local-only defaults and must never be reused as production credentials.
+Compose loads `.env` for interpolation. Keep `ConnectionStrings__DefaultConnection` in sync with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`; inside Docker it must use `Host=postgres;Port=5432`. The API started directly from Rider loads `.env` from the solution directory, then uses `appsettings.Development.json` and environment variables. Existing process environment variables take precedence. The committed Development settings are local-only defaults and must never be reused as production credentials.
 
 ## Configuration
 
@@ -30,6 +30,9 @@ ASP.NET Core environment variables use double underscores for nested settings:
 | `Cors__AllowedOrigins__0` | First permitted frontend origin; add `__1`, `__2`, etc. for more |
 | `Database__MigrateOnStartup` | Optional migration switch outside Development; defaults to false |
 | `ASPNETCORE_ENVIRONMENT` | Selects Development or Production configuration |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP server and optional authentication |
+| `SMTP_SENDER_EMAIL`, `SMTP_SENDER_NAME` | Sender address and display name |
+| `SMTP_SECURITY`, `SMTP_TIMEOUT_MILLISECONDS` | MailKit TLS mode and connection timeout |
 
 `appsettings.json` contains non-secret defaults only. Production secrets must be injected by the deployment environment or a secret manager, never committed to the repository. `appsettings.Production.json` leaves CORS origins empty (which denies browser origins) and disables startup migrations. Configure explicit HTTPS frontend origins for production; wildcard origins are rejected outside Development. CORS does not replace authentication or authorization.
 
@@ -42,6 +45,7 @@ All module migrations are applied automatically when the API runs in Development
 - JWT bearer authentication protects user-owned endpoints.
 - CORS allows only configured origins and does not allow credentialed wildcard access.
 - Authentication endpoints have per-client-IP fixed-window limits: 10 login requests and 5 registration requests per minute. Rejected requests return HTTP 429 with `Retry-After`.
+- Email verification tokens expire after 15 minutes and allow five attempts. Resending has a one-minute per-account cooldown and IP rate limit. Inventory write operations require a verified email and return a coded 403 ProblemDetails otherwise.
 - Production uses the global ProblemDetails handler, which returns a generic message for unexpected server errors rather than stack traces. Detailed exception information remains in server logs.
 - Swagger is enabled only in Development. Terminate TLS at the production reverse proxy and provide the API with the correct public HTTPS origin and host configuration.
 
@@ -69,3 +73,5 @@ npm run dev
 ```
 
 Vite serves the client at `http://localhost:5173`. `VITE_API_BASE_URL` defaults to `http://localhost:8080` (the Docker Compose API port); set it in `web/.env.local` when the API uses a different address. Start the backend with `docker compose up -d` first. The backend Development CORS policy allows `http://localhost:5173`.
+
+To exercise email verification in the browser, configure the `SMTP_*` values in the repository-root `.env`, start the backend, and register with an inbox you can access. The client switches to a token-entry form after registration. You can also sign in to an unverified account; an Inventory write request returns 403 and opens the verification form. After submitting the token from the email, the client returns to Inventory. The form also supports resending the email. A missing or failing SMTP server is shown as an API error instead of a successful registration.

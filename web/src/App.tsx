@@ -16,6 +16,7 @@ function Application() {
   const [section, setSection] = useState<Section>('inventory')
   const [pathname, setPathname] = useState(window.location.pathname)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const [verificationMode, setVerificationMode] = useState(false)
   const accountMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -48,6 +49,7 @@ function Application() {
 
   if (loading) return <div className="loading-screen"><span className="brand-mark">e</span><span>Завантажуємо ваш простір…</span></div>
   if (!profile) return <AuthPage />
+  if (verificationMode) return <AuthPage initialMode="verify" initialEmail={profile.email} onVerified={() => setVerificationMode(false)} />
 
   return <div className="app-shell">
     <header className="topbar">
@@ -65,7 +67,7 @@ function Application() {
       </div>
     </header>
     <main className="main-content">
-      {section === 'inventory' && <InventoryPage listId={listId} onNavigateToList={id => navigate(id ? `/lists/${encodeURIComponent(id)}` : '/')} />}
+      {section === 'inventory' && <InventoryPage listId={listId} onNavigateToList={id => navigate(id ? `/lists/${encodeURIComponent(id)}` : '/')} onEmailVerificationRequired={() => setVerificationMode(true)} />}
       {section === 'notifications' && <NotificationsPage />}
       {section === 'profile' && <ProfilePage />}
     </main>
