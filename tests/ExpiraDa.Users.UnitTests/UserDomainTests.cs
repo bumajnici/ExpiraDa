@@ -13,6 +13,8 @@ public sealed class UserDomainTests
         Assert.Equal("Alex Doe", user.DisplayName);
         Assert.Equal("alex.doe@example.com", user.Email);
         Assert.Equal("hashed-password", user.PasswordHash);
+        Assert.False(user.IsEmailVerified);
+        Assert.Null(user.EmailVerifiedAtUtc);
     }
 
     [Theory]
@@ -95,5 +97,29 @@ public sealed class UserDomainTests
         var user = User.Create("Alex", "alex@example.com", "old-hash");
 
         Assert.Throws<InvalidUserDataException>(() => user.ChangePasswordHash(""));
+    }
+
+    [Fact]
+    public void VerifyEmail_SetsVerifiedStateAndUtcTimestamp()
+    {
+        var user = User.Create("Alex", "alex@example.com", "hash");
+        var verifiedAt = new DateTimeOffset(2026, 4, 5, 12, 30, 0, TimeSpan.FromHours(2));
+        user.VerifyEmail(verifiedAt);
+        Assert.True(user.IsEmailVerified);
+        Assert.Equal(verifiedAt.ToUniversalTime(), user.EmailVerifiedAtUtc);
+        user.UpdateProfile(null, "new@example.com");
+        Assert.False(user.IsEmailVerified);
+        Assert.Null(user.EmailVerifiedAtUtc);
+    }
+
+    [Fact]
+    public void VerificationToken_ExpiresAndStopsAfterAttemptLimit()
+    {
+        var createdAt = DateTimeOffset.UtcNow;
+        var token = EmailVerificationToken.Create(Guid.NewGuid(), new string('A', 64), createdAt, TimeSpan.FromMinutes(10));
+        Assert.True(token.IsValidAt(createdAt.AddMinutes(9)));
+        Assert.False(token.IsValidAt(createdAt.AddMinutes(10)));
+        for (var i = 0; i < EmailVerificationToken.MaximumAttempts; i++) token.RecordFailedAttempt();
+        Assert.False(token.IsValidAt(createdAt.AddMinutes(1)));
     }
 }

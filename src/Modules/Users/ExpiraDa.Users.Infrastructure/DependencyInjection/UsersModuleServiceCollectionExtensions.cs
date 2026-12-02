@@ -3,6 +3,7 @@ using ExpiraDa.Users.Application.Abstractions;
 using ExpiraDa.Users.Domain.Users;
 using ExpiraDa.Users.Infrastructure.Persistence;
 using ExpiraDa.Users.Infrastructure.Security;
+using ExpiraDa.Users.Infrastructure.Email;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,9 +26,12 @@ public static class UsersModuleServiceCollectionExtensions
 
         services.AddDbContext<UsersDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IEmailVerificationTokenRepository>(provider => (UserRepository)provider.GetRequiredService<IUserRepository>());
         services.AddScoped<IUsersUnitOfWork, UsersUnitOfWork>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(UsersApplicationMarker).Assembly));
         return services;
     }

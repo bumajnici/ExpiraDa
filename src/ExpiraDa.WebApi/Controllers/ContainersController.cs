@@ -7,6 +7,7 @@ using ExpiraDa.WebApi.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ExpiraDa.WebApi.Infrastructure;
 
 namespace ExpiraDa.WebApi.Controllers;
 
@@ -34,6 +35,7 @@ public sealed class ContainersController : ControllerBase
     /// <param name="request">The container name and default item order.</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
     [HttpPost]
+    [RequireVerifiedEmail]
     [ProducesResponseType(typeof(ContainerSummaryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -61,6 +63,7 @@ public sealed class ContainersController : ControllerBase
     /// <param name="request">The fields to update.</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
     [HttpPut("{id:guid}")]
+    [RequireVerifiedEmail]
     [ProducesResponseType(typeof(ContainerSummaryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -72,6 +75,7 @@ public sealed class ContainersController : ControllerBase
     /// <param name="id">The container identifier.</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
     [HttpDelete("{id:guid}")]
+    [RequireVerifiedEmail]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

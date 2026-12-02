@@ -21,6 +21,7 @@ public class Program
     /// <param name="args">Command-line arguments passed to the host.</param>
     public static async Task Main(string[] args)
     {
+        LoadDotEnv();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,
@@ -73,6 +74,15 @@ public class Program
                     AutoReplenishment = true
                 }));
             options.AddPolicy("auth-register", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
+            options.AddPolicy("auth-email-verification", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
@@ -169,6 +179,40 @@ public class Program
         app.MapControllers();
 
         await app.RunAsync();
+    }
+
+    private static void LoadDotEnv()
+    {
+        var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, ".env"))) directory = directory.Parent;
+        if (directory is null) return;
+
+        foreach (var line in File.ReadLines(Path.Combine(directory.FullName, ".env")))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+            var separator = trimmed.IndexOf('=');
+            if (separator <= 0) continue;
+            var key = trimmed[..separator].Trim();
+            var value = trimmed[(separator + 1)..].Trim();
+            if (value.Length >= 2 && ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+                value = value[1..^1];
+
+            var configurationKey = key.ToUpperInvariant() switch
+            {
+                "SMTP_HOST" => "Smtp__Host",
+                "SMTP_PORT" => "Smtp__Port",
+                "SMTP_USERNAME" => "Smtp__Username",
+                "SMTP_PASSWORD" => "Smtp__Password",
+                "SMTP_SENDER_EMAIL" => "Smtp__SenderEmail",
+                "SMTP_SENDER_NAME" => "Smtp__SenderName",
+                "SMTP_SECURITY" => "Smtp__Security",
+                "SMTP_TIMEOUT_MILLISECONDS" => "Smtp__TimeoutMilliseconds",
+                _ => key
+            };
+            if (Environment.GetEnvironmentVariable(key) is null && Environment.GetEnvironmentVariable(configurationKey) is null)
+                Environment.SetEnvironmentVariable(configurationKey, value);
+        }
     }
 
     private static void IncludeXmlCommentsIfPresent(Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenOptions options, string assemblyName)

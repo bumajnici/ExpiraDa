@@ -41,6 +41,14 @@ services:
       Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
       Database__MigrateOnStartup: ${MIGRATE_ON_STARTUP:-false}
       Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN_0:?Set CORS_ALLOWED_ORIGIN_0 in .env}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__SenderEmail: ${SMTP_SENDER_EMAIL:-}
+      Smtp__SenderName: ${SMTP_SENDER_NAME:-ExpiraDa}
+      Smtp__Security: ${SMTP_SECURITY:-StartTls}
+      Smtp__TimeoutMilliseconds: ${SMTP_TIMEOUT_MILLISECONDS:-15000}
     ports:
       - "${WEBAPI_HTTP_PORT:-8080}:8080"
 

@@ -5,6 +5,7 @@ using ExpiraDa.WebApi.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using ExpiraDa.Users.Application.Users.EmailVerification;
 
 namespace ExpiraDa.WebApi.Controllers;
 
@@ -49,5 +50,27 @@ public sealed class AuthController : ControllerBase
     {
         var response = await _sender.Send(new LoginUserCommand(request.Email, request.Password), cancellationToken);
         return Ok(response);
+    }
+
+    /// <summary>Confirms the email address using the code delivered by SMTP.</summary>
+    [HttpPost("verify-email")]
+    [EnableRateLimiting("auth-email-verification")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailRequest request, CancellationToken cancellationToken)
+    {
+        await _sender.Send(new VerifyEmailCommand(request.Email, request.Code), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Requests a new verification email for an unverified account.</summary>
+    [HttpPost("resend-verification")]
+    [EnableRateLimiting("auth-email-verification")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResendVerification(ResendVerificationEmailRequest request, CancellationToken cancellationToken)
+    {
+        await _sender.Send(new ResendVerificationEmailCommand(request.Email), cancellationToken);
+        return Accepted();
     }
 }

@@ -4,6 +4,8 @@ using ExpiraDa.Users.Application.Contracts;
 using ExpiraDa.Users.Application.Validation;
 using ExpiraDa.Users.Domain.Users;
 using MediatR;
+using ExpiraDa.Users.Application.Users.EmailVerification;
+using System.Security.Cryptography;
 
 namespace ExpiraDa.Users.Application.Users.Registration;
 
@@ -14,18 +16,24 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
     private readonly IPasswordHasher _passwordHasher;
     private readonly IUsersUnitOfWork _unitOfWork;
     private readonly IJwtTokenGenerator _tokenGenerator;
+    private readonly IEmailVerificationTokenRepository _verificationTokens;
+    private readonly IEmailSender _emailSender;
 
     /// <summary>Initializes the registration handler.</summary>
     /// <param name="users">The user repository.</param>
     /// <param name="passwordHasher">The one-way password hasher.</param>
     /// <param name="unitOfWork">The Users module unit of work.</param>
     /// <param name="tokenGenerator">The JWT token generator.</param>
-    public RegisterUserCommandHandler(IUserRepository users, IPasswordHasher passwordHasher, IUsersUnitOfWork unitOfWork, IJwtTokenGenerator tokenGenerator)
+    /// <param name="verificationTokens">The verification code repository.</param>
+    /// <param name="emailSender">The SMTP email sender.</param>
+    public RegisterUserCommandHandler(IUserRepository users, IPasswordHasher passwordHasher, IUsersUnitOfWork unitOfWork, IJwtTokenGenerator tokenGenerator, IEmailVerificationTokenRepository verificationTokens, IEmailSender emailSender)
     {
         _users = users;
         _passwordHasher = passwordHasher;
         _unitOfWork = unitOfWork;
         _tokenGenerator = tokenGenerator;
+        _verificationTokens = verificationTokens;
+        _emailSender = emailSender;
     }
 
     /// <summary>Validates input and creates the account.</summary>
@@ -49,7 +57,10 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
 
         var user = User.Create(request.DisplayName, email, _passwordHasher.HashPassword(request.Password));
         await _users.AddAsync(user, cancellationToken);
+        var code = VerificationCode.Generate();
+        await _verificationTokens.AddAsync(EmailVerificationToken.Create(user.Id, VerificationCode.Hash(code), DateTimeOffset.UtcNow, TimeSpan.FromMinutes(15)), cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _emailSender.SendAsync(user.Email, "Verify your ExpiraDa email", $"Your verification code is {code}. It expires in 15 minutes.", cancellationToken);
         return AuthResponseFactory.Create(user, _tokenGenerator.GenerateToken(user));
     }
 }

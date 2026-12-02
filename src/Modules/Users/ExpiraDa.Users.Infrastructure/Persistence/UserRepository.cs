@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ExpiraDa.Users.Infrastructure.Persistence;
 
 /// <summary>Implements user persistence with the module's EF Core context.</summary>
-public sealed class UserRepository : IUserRepository
+public sealed class UserRepository : IUserRepository, IEmailVerificationTokenRepository
 {
     private readonly UsersDbContext _dbContext;
 
@@ -38,4 +38,15 @@ public sealed class UserRepository : IUserRepository
 
     /// <inheritdoc />
     public void Update(User user) => _dbContext.Users.Update(user);
+
+    /// <inheritdoc />
+    public Task<EmailVerificationToken?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        _dbContext.EmailVerificationTokens.SingleOrDefaultAsync(token => token.UserId == userId, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task AddAsync(EmailVerificationToken token, CancellationToken cancellationToken = default) =>
+        await _dbContext.EmailVerificationTokens.AddAsync(token, cancellationToken);
+
+    /// <inheritdoc />
+    public void Update(EmailVerificationToken token) => _dbContext.EmailVerificationTokens.Update(token);
 }

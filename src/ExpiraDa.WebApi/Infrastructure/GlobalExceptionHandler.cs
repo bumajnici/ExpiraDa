@@ -7,6 +7,8 @@ using ExpiraDa.Notifications.Application.Exceptions;
 using ExpiraDa.Notifications.Domain.Notifications;
 using ExpiraDa.Users.Application.Exceptions;
 using ExpiraDa.Users.Domain.Users;
+using ExpiraDa.Users.Application.Users.EmailVerification;
+using ExpiraDa.Users.Infrastructure.Email;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +32,9 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         var (status, title, detail) = exception switch
         {
+            SmtpConfigurationException or SmtpDeliveryException => (StatusCodes.Status503ServiceUnavailable, "Email delivery unavailable", exception.Message),
+            EmailVerificationException when exception.Message.StartsWith("Please wait", StringComparison.Ordinal) => (StatusCodes.Status429TooManyRequests, "Too many requests", exception.Message),
+            EmailVerificationException => (StatusCodes.Status400BadRequest, "Email verification failed", exception.Message),
             ValidationException or InvalidUserDataException or InvalidInventoryDataException or InvalidInventoryRequestException or InvalidNotificationDataException => (StatusCodes.Status400BadRequest, "Invalid request", exception.Message),
             EmailAlreadyInUseException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
             InvalidCredentialsException or UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message),
@@ -54,6 +59,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             Instance = httpContext.Request.Path
         };
         problem.Extensions["traceId"] = httpContext.TraceIdentifier;
+        if (exception is EmailVerificationException) problem.Extensions["code"] = "email_verification_failed";
+        if (exception is SmtpConfigurationException or SmtpDeliveryException) problem.Extensions["code"] = "email_delivery_unavailable";
         httpContext.Response.StatusCode = status;
         httpContext.Response.ContentType = "application/problem+json";
         await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);

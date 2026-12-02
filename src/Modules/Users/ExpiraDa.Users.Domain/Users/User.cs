@@ -28,6 +28,7 @@ public sealed class User : AggregateRoot<Guid>
         PasswordHash = passwordHash;
         CreatedAtUtc = nowUtc;
         UpdatedAtUtc = nowUtc;
+        IsEmailVerified = false;
     }
 
     /// <summary>Gets the user's display name.</summary>
@@ -44,6 +45,19 @@ public sealed class User : AggregateRoot<Guid>
 
     /// <summary>Gets when the account was last changed, in UTC.</summary>
     public DateTimeOffset UpdatedAtUtc { get; private set; }
+
+    /// <summary>Gets whether the user controls the email address.</summary>
+    public bool IsEmailVerified { get; private set; }
+
+    /// <summary>Gets when the email address was verified.</summary>
+    public DateTimeOffset? EmailVerifiedAtUtc { get; private set; }
+
+    /// <summary>Marks the account email address as verified.</summary>
+    public void VerifyEmail(DateTimeOffset? nowUtc = null)
+    {
+        IsEmailVerified = true;
+        EmailVerifiedAtUtc = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+    }
 
     /// <summary>Creates a user after validating the profile and password hash.</summary>
     /// <param name="displayName">The user's name or nickname.</param>
@@ -95,7 +109,13 @@ public sealed class User : AggregateRoot<Guid>
 
         if (email is not null)
         {
-            Email = NormalizeEmail(email);
+            var normalizedEmail = NormalizeEmail(email);
+            if (!string.Equals(Email, normalizedEmail, StringComparison.Ordinal))
+            {
+                Email = normalizedEmail;
+                IsEmailVerified = false;
+                EmailVerifiedAtUtc = null;
+            }
         }
 
         UpdatedAtUtc = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();

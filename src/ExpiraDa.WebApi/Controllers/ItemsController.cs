@@ -5,6 +5,7 @@ using ExpiraDa.WebApi.Contracts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ExpiraDa.WebApi.Infrastructure;
 
 namespace ExpiraDa.WebApi.Controllers;
 
@@ -24,6 +25,7 @@ public sealed class ItemsController : ControllerBase
     /// <param name="request">The new item's details.</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
     [HttpPost("containers/{containerId:guid}/items")]
+    [RequireVerifiedEmail]
     [ProducesResponseType(typeof(ItemDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -40,6 +42,7 @@ public sealed class ItemsController : ControllerBase
     /// <param name="request">The replacement item details.</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
     [HttpPut("items/{id:guid}")]
+    [RequireVerifiedEmail]
     [ProducesResponseType(typeof(ItemDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -52,6 +55,7 @@ public sealed class ItemsController : ControllerBase
     /// <param name="id">The item identifier.</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
     [HttpDelete("items/{id:guid}")]
+    [RequireVerifiedEmail]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

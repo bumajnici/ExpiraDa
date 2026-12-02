@@ -13,12 +13,15 @@ public sealed class UsersDbContext : DbContext
 
     /// <summary>Gets the user accounts stored by this module.</summary>
     public DbSet<User> Users => Set<User>();
+    /// <summary>Gets email verification code records.</summary>
+    public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("users");
         modelBuilder.ApplyConfiguration(new UserConfiguration());
+        modelBuilder.ApplyConfiguration(new EmailVerificationTokenConfiguration());
         base.OnModelCreating(modelBuilder);
     }
 }

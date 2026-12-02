@@ -1,5 +1,10 @@
 namespace ExpiraDa.WebApi.Contracts;
 
+/// <summary>Contains the email address and one-time verification token from the email.</summary>
+public sealed record VerifyEmailRequest(string Email, string Code);
+/// <summary>Contains the email address to which a verification code should be sent.</summary>
+public sealed record ResendVerificationEmailRequest(string Email);
+
 /// <summary>Contains the values required to register a user.</summary>
 public sealed record RegisterUserRequest
 {
