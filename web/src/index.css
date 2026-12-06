@@ -401,3 +401,68 @@ input:focus { border-color: #72b8e5; box-shadow: 0 0 0 3px rgba(52, 152, 219, .1
 .card-action-popup button:hover { background: #f2f7fa; }
 .card-action-popup button.delete-action { color: #ad4a4a; }
 .card-action-popup button.delete-action:hover { background: #fff0ef; }
+
+/* Small-screen touch layout and safe areas. */
+@media (max-width: 680px) {
+  body { min-width: 320px; overflow-x: hidden; }
+  .loading-screen, .auth-layout, .app-shell { min-height: 100dvh; }
+  .auth-panel { min-height: 100dvh; padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom)); }
+  .auth-card { width: min(100%, 440px); }
+  .auth-card h2 { font-size: clamp(25px, 7vw, 30px); }
+
+  .topbar {
+    min-height: 60px;
+    height: auto;
+    padding: max(7px, env(safe-area-inset-top)) 16px 7px;
+  }
+  .topbar .brand { min-height: 44px; }
+  .account-button { min-width: 44px; min-height: 44px; }
+  .account-avatar { width: 34px; height: 34px; }
+  .main-content { width: auto; min-height: calc(100dvh - 110px); margin: 0 16px; padding: 26px 0 34px; }
+  .page-grid { gap: 17px; }
+  .page-heading { align-items: stretch; flex-direction: column; gap: 12px; }
+  .page-heading h1 { font-size: clamp(25px, 7vw, 30px); }
+  .page-heading > .button { align-self: stretch; min-height: 44px; font-size: 12px; }
+  .app-footer { width: auto; margin: 0 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+  .inventory-toolbar { gap: 8px; }
+  .container-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .container-card, .container-add-card { min-height: 145px; aspect-ratio: 1 / 1; }
+  .container-card-open { padding-right: 8px; padding-left: 8px; }
+  .container-card-statuses { flex-wrap: wrap; }
+  .detail-page-heading { gap: 9px; }
+  .detail-page-title h1 { overflow-wrap: anywhere; }
+  .detail-page-actions { width: 100%; justify-self: stretch; }
+  .detail-page-actions .button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; font-size: 11px; }
+  .back-button { min-height: 44px; padding: 9px 8px; }
+  .detail-toolbar { gap: 10px; }
+  .detail-toolbar .sort-control { min-width: 0; width: 100%; }
+  .detail-toolbar .sort-control select { min-height: 44px; width: 100%; }
+  .detail-item-count { margin: 0; align-self: center; }
+  .inventory-detail-panel .items-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr)); gap: 10px; }
+  .inventory-detail-panel .item-row { min-height: 175px; aspect-ratio: auto; }
+
+  .settings-panel, .history-panel, .profile-form { padding: 17px; }
+  .profile-layout { gap: 14px; }
+  .profile-card { padding: 20px 17px; }
+  .form-grid, .modal-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-grid input, .modal-form input, .modal-form select { min-height: 44px; }
+  .toggle-row { min-height: 56px; }
+  .toggle-row input { width: 44px; height: 26px; }
+
+  input, select, textarea { font-size: 16px !important; }
+  .modal-backdrop { align-items: end; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); }
+  .modal-card { width: 100%; max-height: 92dvh; padding: 18px; border-radius: 18px 18px 14px 14px; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .button { width: 100%; min-height: 44px; }
+}
+
+@media (max-width: 380px) {
+  .topbar { padding-right: 12px; padding-left: 12px; }
+  .main-content { margin-right: 12px; margin-left: 12px; }
+  .container-grid { gap: 8px; }
+  .container-card-statuses { gap: 3px; }
+  .status-count { min-width: 25px; padding-right: 4px; padding-left: 4px; }
+  .detail-page-actions .button { font-size: 10px; }
+  .settings-numbers { grid-template-columns: 1fr; }
+}
