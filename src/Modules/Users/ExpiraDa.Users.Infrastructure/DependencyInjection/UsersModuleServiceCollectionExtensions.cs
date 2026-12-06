@@ -34,6 +34,7 @@ public static class UsersModuleServiceCollectionExtensions
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddSingleton<IEmailVerificationPolicy, ConfigurationEmailVerificationPolicy>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(UsersApplicationMarker).Assembly));
         return services;

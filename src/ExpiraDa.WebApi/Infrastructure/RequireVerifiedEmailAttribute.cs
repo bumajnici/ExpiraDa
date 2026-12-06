@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using ExpiraDa.Users.Domain.Users;
+using ExpiraDa.Users.Application.Abstractions;
 using System.Security.Claims;
 
 namespace ExpiraDa.WebApi.Infrastructure;
@@ -10,11 +11,12 @@ namespace ExpiraDa.WebApi.Infrastructure;
 public sealed class RequireVerifiedEmailAttribute() : TypeFilterAttribute(typeof(RequireVerifiedEmailFilter));
 
 /// <summary>Checks the current persisted user verification state before a protected action.</summary>
-public sealed class RequireVerifiedEmailFilter(IUserRepository users) : IAsyncAuthorizationFilter
+public sealed class RequireVerifiedEmailFilter(IUserRepository users, IEmailVerificationPolicy emailVerificationPolicy) : IAsyncAuthorizationFilter
 {
     /// <inheritdoc />
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
+        if (!emailVerificationPolicy.IsRequired) return;
         var identifier = context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.HttpContext.User.FindFirstValue("sub");
         if (Guid.TryParse(identifier, out var userId))
         {

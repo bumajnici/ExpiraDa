@@ -19,6 +19,7 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
     private readonly IJwtTokenGenerator _tokenGenerator;
     private readonly IEmailVerificationTokenRepository _verificationTokens;
     private readonly IEmailSender _emailSender;
+    private readonly IEmailVerificationPolicy _emailVerificationPolicy;
 
     /// <summary>Initializes the registration handler.</summary>
     /// <param name="users">The user repository.</param>
@@ -27,7 +28,8 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
     /// <param name="tokenGenerator">The JWT token generator.</param>
     /// <param name="verificationTokens">The verification code repository.</param>
     /// <param name="emailSender">The SMTP email sender.</param>
-    public RegisterUserCommandHandler(IUserRepository users, IPasswordHasher passwordHasher, IUsersUnitOfWork unitOfWork, IJwtTokenGenerator tokenGenerator, IEmailVerificationTokenRepository verificationTokens, IEmailSender emailSender)
+    /// <param name="emailVerificationPolicy">The configured email verification requirement.</param>
+    public RegisterUserCommandHandler(IUserRepository users, IPasswordHasher passwordHasher, IUsersUnitOfWork unitOfWork, IJwtTokenGenerator tokenGenerator, IEmailVerificationTokenRepository verificationTokens, IEmailSender emailSender, IEmailVerificationPolicy emailVerificationPolicy)
     {
         _users = users;
         _passwordHasher = passwordHasher;
@@ -35,6 +37,7 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
         _tokenGenerator = tokenGenerator;
         _verificationTokens = verificationTokens;
         _emailSender = emailSender;
+        _emailVerificationPolicy = emailVerificationPolicy;
     }
 
     /// <summary>Validates input and creates the account.</summary>
@@ -58,10 +61,17 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
 
         var user = User.Create(request.DisplayName, email, _passwordHasher.HashPassword(request.Password));
         await _users.AddAsync(user, cancellationToken);
-        var code = VerificationCode.Generate();
-        await _verificationTokens.AddAsync(EmailVerificationToken.Create(user.Id, VerificationCode.Hash(code), DateTimeOffset.UtcNow, TimeSpan.FromMinutes(15)), cancellationToken);
+        string? code = null;
+        if (_emailVerificationPolicy.IsRequired)
+        {
+            code = VerificationCode.Generate();
+            await _verificationTokens.AddAsync(EmailVerificationToken.Create(user.Id, VerificationCode.Hash(code), DateTimeOffset.UtcNow, TimeSpan.FromMinutes(15)), cancellationToken);
+        }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _emailSender.SendAsync(user.Email, "Verify your ExpiraDa email", $"Your verification code is {code}. It expires in 15 minutes.", cancellationToken);
-        return AuthResponseFactory.Create(user, _tokenGenerator.GenerateToken(user));
+        if (code is not null)
+        {
+            await _emailSender.SendAsync(user.Email, "Verify your ExpiraDa email", $"Your verification code is {code}. It expires in 15 minutes.", cancellationToken);
+        }
+        return AuthResponseFactory.Create(user, _tokenGenerator.GenerateToken(user), _emailVerificationPolicy.IsRequired);
     }
 }

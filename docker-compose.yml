@@ -33,12 +33,13 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://+:8080
-      # Container-to-container traffic uses postgres:5432; the host mapping is only for local tools.
-      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection in .env}
+      # Compose uses its internal service DNS; .env keeps localhost:5433 for apps launched from the host.
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:?Set POSTGRES_DB in .env};Username=${POSTGRES_USER:?Set POSTGRES_USER in .env};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
       Jwt__Issuer: ${JWT_ISSUER:-ExpiraDa}
       Jwt__Audience: ${JWT_AUDIENCE:-ExpiraDa.Client}
       Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
+      Authentication__RequireEmailVerification: ${EMAIL_VERIFICATION_REQUIRED:-true}
       Database__MigrateOnStartup: ${MIGRATE_ON_STARTUP:-false}
       Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN_0:?Set CORS_ALLOWED_ORIGIN_0 in .env}
       Smtp__Host: ${SMTP_HOST:-}

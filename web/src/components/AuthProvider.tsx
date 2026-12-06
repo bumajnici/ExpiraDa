@@ -8,7 +8,7 @@ import type { UserProfile } from '../types/api'
 interface AuthContextValue {
   profile: UserProfile | null
   loading: boolean
-  authenticate: (mode: 'login' | 'register', values: { displayName: string; email: string; password: string; confirmPassword: string }) => Promise<void>
+  authenticate: (mode: 'login' | 'register', values: { displayName: string; email: string; password: string; confirmPassword: string }) => Promise<boolean>
   updateProfile: (displayName: string, email: string) => Promise<UserProfile>
   logout: () => void
 }
@@ -39,12 +39,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const authenticate = useCallback(async (mode: 'login' | 'register', values: { displayName: string; email: string; password: string; confirmPassword: string }) => {
     if (mode === 'register') {
-      await signUp(values.displayName, values.email, values.password, values.confirmPassword)
-      return
+      const response = await signUp(values.displayName, values.email, values.password, values.confirmPassword)
+      if (response.emailVerificationRequired) return true
+      saveAccessToken(response.accessToken)
+      setProfile(response.user)
+      return false
     }
     const response = await signIn(values.email, values.password)
     saveAccessToken(response.accessToken)
     setProfile(response.user)
+    return false
   }, [])
 
   const updateProfile = useCallback(async (displayName: string, email: string) => {

@@ -51,8 +51,8 @@ export function AuthPage({ initialMode = 'login', initialEmail = '', onVerified 
 
     setBusy(true)
     try {
-      await authenticate(mode, { displayName, email: email.trim(), password, confirmPassword })
-      if (mode === 'register') {
+      const verificationRequired = await authenticate(mode, { displayName, email: email.trim(), password, confirmPassword })
+      if (mode === 'register' && verificationRequired) {
         setMode('verify')
         setSuccess('Ми надіслали лист із токеном підтвердження. Перевірте пошту та введіть токен нижче.')
         setVerificationCode('')

@@ -9,6 +9,7 @@ export interface AuthResponse {
   accessToken: string
   expiresAtUtc: string
   user: UserProfile
+  emailVerificationRequired: boolean
 }
 
 export type ExpirationStatus = 'Fresh' | 'ExpiringSoon' | 'Expired'

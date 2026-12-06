@@ -12,6 +12,6 @@ internal static class UserProfileFactory
 /// <summary>Combines a generated access token with a user's public profile.</summary>
 internal static class AuthResponseFactory
 {
-    internal static AuthResponseDto Create(User user, GeneratedAccessToken token) =>
-        new(token.Value, token.ExpiresAtUtc, UserProfileFactory.Create(user));
+    internal static AuthResponseDto Create(User user, GeneratedAccessToken token, bool emailVerificationRequired = false) =>
+        new(token.Value, token.ExpiresAtUtc, UserProfileFactory.Create(user), emailVerificationRequired);
 }

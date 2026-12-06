@@ -200,6 +200,7 @@ public class Program
 
             var configurationKey = key.ToUpperInvariant() switch
             {
+                "EMAIL_VERIFICATION_REQUIRED" => "Authentication__RequireEmailVerification",
                 "SMTP_HOST" => "Smtp__Host",
                 "SMTP_PORT" => "Smtp__Port",
                 "SMTP_USERNAME" => "Smtp__Username",

@@ -29,6 +29,7 @@ ASP.NET Core environment variables use double underscores for nested settings:
 | `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpirationMinutes` | JWT validation and token lifetime settings |
 | `Cors__AllowedOrigins__0` | First permitted frontend origin; add `__1`, `__2`, etc. for more |
 | `Database__MigrateOnStartup` | Optional migration switch outside Development; defaults to false |
+| `EMAIL_VERIFICATION_REQUIRED` | Require email verification before inventory writes; defaults to true. Set to `false` when deployment cannot send email |
 | `ASPNETCORE_ENVIRONMENT` | Selects Development or Production configuration |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP server and optional authentication |
 | `SMTP_SENDER_EMAIL`, `SMTP_SENDER_NAME` | Sender address and display name |
@@ -48,7 +49,7 @@ All module migrations are applied automatically when the API runs in Development
 - JWT bearer authentication protects user-owned endpoints.
 - CORS allows only configured origins and does not allow credentialed wildcard access.
 - Authentication endpoints have per-client-IP fixed-window limits: 10 login requests and 5 registration requests per minute. Rejected requests return HTTP 429 with `Retry-After`.
-- Email verification tokens expire after 15 minutes and allow five attempts. Resending has a one-minute per-account cooldown and IP rate limit. Inventory write operations require a verified email and return a coded 403 ProblemDetails otherwise.
+- When `EMAIL_VERIFICATION_REQUIRED=true` (the default), verification tokens expire after 15 minutes and allow five attempts. Resending has a one-minute per-account cooldown and IP rate limit. Inventory write operations require a verified email and return a coded 403 ProblemDetails otherwise. Set it to `false` to skip verification email delivery and allow inventory writes without verified email.
 - Production uses the global ProblemDetails handler, which returns a generic message for unexpected server errors rather than stack traces. Detailed exception information remains in server logs.
 - Swagger is enabled only in Development. Terminate TLS at the production reverse proxy and provide the API with the correct public HTTPS origin and host configuration.
 
@@ -77,7 +78,7 @@ npm run dev
 
 Vite serves the client at `http://localhost:5173`. `VITE_API_BASE_URL` defaults to `http://localhost:8080` (the Docker Compose API port); set it in `web/.env.local` when the API uses a different address. Start the backend with `docker compose up -d` first. The backend Development CORS policy allows `http://localhost:5173`.
 
-To exercise email verification in the browser, configure the `SMTP_*` values in the repository-root `.env`, start the backend, and register with an inbox you can access. The client switches to a token-entry form after registration. You can also sign in to an unverified account; an Inventory write request returns 403 and opens the verification form. After submitting the token from the email, the client returns to Inventory. The form also supports resending the email. A missing or failing SMTP server is shown as an API error instead of a successful registration.
+To exercise email verification in the browser, set `EMAIL_VERIFICATION_REQUIRED=true`, configure the `SMTP_*` values in the repository-root `.env`, start the backend, and register with an inbox you can access. The client switches to a token-entry form after registration. When `EMAIL_VERIFICATION_REQUIRED=false`, registration skips SMTP and signs the user in immediately; inventory writes are allowed without email verification.
 
 ### Web Push notifications
 
