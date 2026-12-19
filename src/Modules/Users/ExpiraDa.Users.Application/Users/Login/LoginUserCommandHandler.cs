@@ -13,16 +13,18 @@ public sealed class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, 
     private readonly IUserRepository _users;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _tokenGenerator;
+    private readonly IEmailVerificationPolicy _emailVerificationPolicy;
 
     /// <summary>Initializes the login handler.</summary>
     /// <param name="users">The user repository.</param>
     /// <param name="passwordHasher">The one-way password hasher.</param>
     /// <param name="tokenGenerator">The JWT token generator.</param>
-    public LoginUserCommandHandler(IUserRepository users, IPasswordHasher passwordHasher, IJwtTokenGenerator tokenGenerator)
+    public LoginUserCommandHandler(IUserRepository users, IPasswordHasher passwordHasher, IJwtTokenGenerator tokenGenerator, IEmailVerificationPolicy emailVerificationPolicy)
     {
         _users = users;
         _passwordHasher = passwordHasher;
         _tokenGenerator = tokenGenerator;
+        _emailVerificationPolicy = emailVerificationPolicy;
     }
 
     /// <summary>Checks the supplied credentials.</summary>
@@ -45,6 +47,7 @@ public sealed class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, 
             throw new InvalidCredentialsException();
         }
 
-        return AuthResponseFactory.Create(user, _tokenGenerator.GenerateToken(user));
+        var emailVerificationRequired = _emailVerificationPolicy.IsRequired && !user.IsEmailVerified;
+        return AuthResponseFactory.Create(user, _tokenGenerator.GenerateToken(user), emailVerificationRequired);
     }
 }
